@@ -1,3 +1,9 @@
+## Bổ sung Luật Cây Xăng (02.11.2026)
+- Trang mới: `luat-cay-xang.html`, dữ liệu: `assets/js/data-luat-cay-xang.js`.
+- Giữ nguyên nội dung 6 phần, 13 điều và thông điệp BQT từ văn bản được cung cấp.
+- Có liên kết từ cả ba trang luật hiện tại; dùng lại mục lục, tìm kiếm và mở/thu điều luật.
+- Upload toàn bộ thư mục lên hosting hiện tại để cập nhật website.
+
 # Venus World — Website v5 (premium)
 
 ## Có gì mới ở v5
