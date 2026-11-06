@@ -1,6 +1,6 @@
-## Bổ sung Luật Cây Xăng (02.11.2026)
+## Luật Cây Xăng (cập nhật 06.11.2026)
 - Trang mới: `luat-cay-xang.html`, dữ liệu: `assets/js/data-luat-cay-xang.js`.
-- Giữ nguyên nội dung 6 phần, 13 điều và thông điệp BQT từ văn bản được cung cấp.
+- Đã thay bằng bộ luật mới VENUS PvP GANG RULES 2026: 8 phần, 14 điều, giữ nguyên câu chữ từ văn bản BQT; sơ đồ quy trình và khẩu hiệu nằm ở khung thông điệp cuối trang.
 - Có liên kết từ cả ba trang luật hiện tại; dùng lại mục lục, tìm kiếm và mở/thu điều luật.
 - Upload toàn bộ thư mục lên hosting hiện tại để cập nhật website.
 
