@@ -62,8 +62,8 @@ p{margin:0}
 .top .brand{display:block;line-height:1.25}
 .top .brand b{font-weight:800}
 .top .what{color:var(--ink);max-width:40ch}
-.top .right{display:flex;align-items:center;gap:18px}
-.count{font-variant-numeric:tabular-nums;color:var(--soft);font-weight:700;font-size:12.5px;letter-spacing:.04em}
+.top .right{display:flex;align-items:center;gap:22px;white-space:nowrap}
+.top .right a:hover{text-decoration:underline;text-underline-offset:3px}
 .pill{border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px 9px;font-weight:800;transition:background .2s,color .2s}
 .pill:hover{background:var(--ink);color:var(--bg)}
 
@@ -115,6 +115,13 @@ p{margin:0}
 .desc p{margin-top:12px;font-weight:600;font-size:15px;line-height:1.55;color:var(--ink)}
 .desc .swap{transition:opacity .45s, transform .45s}
 .desc.out .swap{opacity:0;transform:translateY(6px)}
+.law{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+.law ul{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:2px}
+.law li a{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-weight:800;font-size:14.5px;color:var(--ink);border-bottom:1px dashed var(--rule);transition:color .2s}
+.law li a::after{content:"→";color:var(--mute);transition:color .2s,transform .2s}
+.law li a:hover{color:var(--accent)}
+.law li a:hover::after{color:var(--accent);transform:translateX(3px)}
+.law .pill{display:inline-block;font-size:13.5px}
 
 /* ---- Góc dưới ---- */
 .bottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:end;justify-content:space-between;gap:20px;
@@ -125,23 +132,15 @@ p{margin:0}
 .ip:hover code{text-decoration:underline;text-underline-offset:3px}
 code{font:inherit}
 .bottom nav{display:flex;gap:22px}
-.bottom nav a:hover,.ulink:hover{text-decoration:underline;text-underline-offset:3px}
+.ulink:hover{text-decoration:underline;text-underline-offset:3px}
 
-/* ---- Mục lục (overlay) ---- */
+/* ---- Bảng Vào server (overlay) ---- */
 .dir{position:fixed;inset:0;z-index:20;background:rgba(250,244,248,.82);backdrop-filter:blur(26px) saturate(1.2);-webkit-backdrop-filter:blur(26px) saturate(1.2);
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;padding:110px var(--gr) 40px var(--gl);overflow-y:auto;
+  display:grid;grid-template-columns:minmax(0,520px);justify-content:end;padding:110px var(--gr) 40px var(--gl);overflow-y:auto;
   opacity:0;visibility:hidden;transition:opacity .45s, visibility .45s}
 .dir.open{opacity:1;visibility:visible}
-.dir nav{display:grid;align-content:start;gap:4px}
-.dir nav a,.dir nav button{display:flex;align-items:baseline;gap:18px;font-weight:800;font-size:clamp(40px,5.6vw,84px);letter-spacing:-.035em;line-height:1.02;text-align:left;
-  transform:translateY(16px);opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s, color .25s}
-.dir nav small{font-size:13px;letter-spacing:.04em;color:var(--soft);font-weight:700;width:22px}
-.dir nav a:hover,.dir nav button:hover{color:var(--accent)}
-.dir.open nav > *{transform:none;opacity:1}
-.dir.open nav > *:nth-child(2){transition-delay:.05s}
-.dir.open nav > *:nth-child(3){transition-delay:.1s}
-.dir.open nav > *:nth-child(4){transition-delay:.15s}
-.dir aside{display:grid;align-content:start;gap:44px;max-width:520px;min-width:0}
+.dir aside{display:grid;align-content:start;gap:44px;min-width:0;transform:translateY(16px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.dir.open aside{transform:none}
 .dir h2{font-size:12.5px;letter-spacing:.04em;color:var(--soft);font-weight:700;margin:0 0 14px}
 .steps{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
 .steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:16px 0;border-bottom:1px solid var(--rule)}
@@ -169,7 +168,7 @@ kbd{font:800 12px/1 var(--f);border:1.5px solid var(--ink);border-radius:5px;pad
   .stage{height:auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .top{position:relative;grid-template-columns:minmax(0,1fr) auto;padding-top:18px}
   .top .what{grid-column:1/-1;grid-row:2;color:var(--soft);font-weight:600}
-  .top .count{display:none}
+  .top .right{gap:16px}
   .orb,.refl{--s:min(84vw, 460px)}
   .orb{position:relative;left:auto;top:auto;transform:none;margin:22px auto 0}
   .refl{position:relative;left:auto;top:auto;transform:none;margin:calc(var(--s) * -.04) auto calc(var(--s) * -.32)}
@@ -178,7 +177,14 @@ kbd{font:800 12px/1 var(--f);border:1.5px solid var(--ink);border-radius:5px;pad
   .list button{font-size:20px}
   .desc{position:relative;right:auto;top:auto;transform:none;width:auto;padding:18px var(--gr) 0 var(--gl);max-width:46ch}
   .bottom{position:relative;margin-top:auto;padding-top:34px;flex-direction:column;align-items:flex-start}
-  .dir{grid-template-columns:minmax(0,1fr);padding-top:90px}
+  .dir{grid-template-columns:minmax(0,1fr);justify-content:stretch;padding-top:90px}
+}
+@media (max-width:420px){
+  .top{gap:10px;font-size:13px}
+  .top .brand{white-space:nowrap}
+  .top .right{gap:11px}
+  .pill{padding:7px 11px 8px}
+  .orb{margin-top:46px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -194,8 +200,9 @@ kbd{font:800 12px/1 var(--f);border:1.5px solid var(--ink);border-radius:5px;pad
   <header class="top">
     <a class="brand" href="index.html"><b>Venus World</b><br>Vietnam Roleplay</a>
     <div class="right">
-      <span class="count" id="count">01 / 04</span>
-      <button class="pill" id="dirBtn" aria-expanded="false" aria-controls="dir">Mục lục</button>
+      <a href="luat.html">Luật lệ</a>
+      <a href="#" data-discord target="_blank" rel="noopener">Discord ↗</a>
+      <button class="pill" id="dirBtn" type="button" aria-expanded="false" aria-controls="dir">Vào server</button>
     </div>
   </header>
 
@@ -220,17 +227,22 @@ kbd{font:800 12px/1 var(--f);border:1.5px solid var(--ink);border-radius:5px;pad
   </div>
   <canvas class="refl" id="refl" aria-hidden="true"></canvas>
 
-  <ul class="list" id="list" aria-label="Khu phố">
-    <li><button type="button" data-m="0" aria-pressed="true">PVP &amp; chiếm đóng<span class="bar"><i></i></span></button></li>
-    <li><button type="button" data-m="1" aria-pressed="false">Airdrop<span class="bar"><i></i></span></button></li>
-    <li><button type="button" data-m="2" aria-pressed="false">Đua xe<span class="bar"><i></i></span></button></li>
-    <li><button type="button" data-m="3" aria-pressed="false">Talkshow<span class="bar"><i></i></span></button></li>
+  <ul class="list" id="list" aria-label="Hoạt động">
+    <li><button type="button" data-m="0" aria-pressed="true">Chiếm đóng<span class="bar"><i></i></span></button></li>
+    <li><button type="button" data-m="1" aria-pressed="false">Đánh cây xăng<span class="bar"><i></i></span></button></li>
+    <li><button type="button" data-m="2" aria-pressed="false">Airdrop<span class="bar"><i></i></span></button></li>
+    <li><button type="button" data-m="3" aria-pressed="false">Cướp cờ<span class="bar"><i></i></span></button></li>
   </ul>
 
   <div class="desc" id="desc" aria-live="polite">
     <div class="swap">
-      <div class="k" id="descK">01 — Lãnh thổ</div>
-      <p id="descP">Băng nào mạnh thì giữ đất, đơn giản vậy thôi. Mỗi đợt chiếm đóng là anh em kéo nhau ra, đánh tay đôi, cầm gậy là chính. Có luật đàng hoàng, thua thì tâm phục, thắng thì có chuyện để kể cả tuần.</p>
+      <div class="k" id="descK">01 — Chiếm đóng</div>
+      <p id="descP"></p>
+      <div class="law">
+        <div class="k">Mở luật nhanh</div>
+        <ul id="lawList"></ul>
+        <a class="pill" id="lawAll" href="luat-gang.html">Đọc Luật Gang</a>
+      </div>
     </div>
   </div>
 
@@ -238,21 +250,10 @@ kbd{font:800 12px/1 var(--f);border:1.5px solid var(--ink);border-radius:5px;pad
     <div class="l">
       <button class="ip" type="button" data-copy-ip><code data-ip>connect play.venusworld.asia</code><span>Bấm để copy</span></button>
     </div>
-    <nav aria-label="Liên kết">
-      <a href="luat.html">Luật lệ</a>
-      <a href="#" data-discord target="_blank" rel="noopener">Discord</a>
-      <button type="button" class="ulink" data-open-dir>Vào server</button>
-    </nav>
   </footer>
 
-<!-- ============ MỤC LỤC ============ -->
-<div class="dir" id="dir" role="dialog" aria-modal="true" aria-label="Mục lục" inert>
-  <nav>
-    <button type="button" data-close><small>01</small>Thành phố</button>
-    <a href="#vao-server"><small>02</small>Vào server</a>
-    <a href="luat.html"><small>03</small>Luật lệ</a>
-    <a href="#" data-discord target="_blank" rel="noopener"><small>04</small>Discord ↗</a>
-  </nav>
+<!-- ============ VÀO SERVER ============ -->
+<div class="dir" id="dir" role="dialog" aria-modal="true" aria-label="Vào server" inert>
   <aside>
     <section id="vao-server">
       <h2>Vào server · lần đầu mất khoảng 15 phút</h2>
@@ -279,15 +280,19 @@ var CONFIG = window.CONFIG || {
   openDate: '2026-09-16T19:00:00+07:00'
 };
 
-/* Bốn khu: chữ + bảng màu riêng cho hành tinh */
+/* Bốn hoạt động: chữ + luật nhanh + bảng màu riêng cho hành tinh */
 var MODES = [
-  {b:'Đất này có chủ rồi nha', k:'01 — Lãnh thổ', p:'Băng nào mạnh thì giữ đất, đơn giản vậy thôi. Mỗi đợt chiếm đóng là anh em kéo nhau ra, đánh tay đôi, cầm gậy là chính. Có luật đàng hoàng, thua thì tâm phục, thắng thì có chuyện để kể cả tuần.',
+  {b:'Đất này có chủ rồi nha', k:'01 — Chiếm đóng', p:'Gang nào mạnh thì giữ đất. Mở vào tối Thứ 3, Thứ 5, Thứ 7 từ 22:00, mỗi gang tối đa 10 người trong một khu. Thua thì tâm phục, thắng thì có chuyện để kể cả tuần.',
+   law:{href:'luat-gang.html', ten:'Luật Gang', ds:[['Khu vực an toàn & giao tranh','pvi-khu-vuc-an-toan-giao-tranh'],['Luật WAR Gang','pvii-luat-war-gang'],['Tổng hợp xử phạt','pix-tong-hop-hinh-thuc-xu-phat']]},
    bg:'#F6EEF4', base:'#FFF9FC', ink:'#E0459B', accent:'#E0459B'},
-  {b:'Hàng rớt kìa, lên xe lẹ!', k:'02 — Hàng rơi', p:'Thùng hàng vừa chạm đất là cả phố biết. Tới trước chưa chắc ăn, phải giữ được tới lúc mở thùng. Gọi anh em đi chung cho chắc, đi lẻ là dễ về tay trắng lắm.',
+  {b:'Cây xăng này của tụi tao!', k:'02 — Cây xăng', p:'Khi BQT mở, cả phố có 2 tiếng để giành trạm. Bấm chiếm giữ đủ 5 phút là trạm đổi màu gang. Hai gang đang đánh thì gang thứ ba đứng ngoài chờ.',
+   law:{href:'luat-cay-xang.html', ten:'Luật Cây Xăng', ds:[['Điều kiện tham gia','cay-xang-phan-1'],['Quy trình chiếm đóng','cay-xang-phan-2'],['Gang thứ ba','cay-xang-phan-3'],['Khung xử phạt','cay-xang-phan-7']]},
    bg:'#EEEAFA', base:'#F7F4FF', ink:'#5B32E6', accent:'#5B32E6'},
-  {b:'Đua một ván không?', k:'03 — Đường đêm', p:'Đêm xuống là phố thành đường đua. Không cần nói nhiều, đạp ga là biết ai trùm. Thua thì chịu, mai quay lại phục thù.',
+  {b:'Hàng rớt kìa, lên xe lẹ!', k:'03 — Airdrop', p:'Thùng hàng rơi mỗi ngày lúc 10h, 17h, 0h và 4h. Dân thường, gang và ban ngành vào ba thế giới riêng. Tới trước chưa chắc ăn, phải giữ được tới lúc mở thùng.',
+   law:{href:'luat-airdrop.html', ten:'Luật Airdrop', ds:[['Quy định tham gia','pii-quy-dinh-tham-gia-airdrop'],['Airdrop tự do','piii-luat-airdrop-tu-do'],['Airdrop Gang','piv-luat-airdrop-gang'],['Hành vi bị nghiêm cấm','pv-hanh-vi-bi-nghiem-cam']]},
    bg:'#F2ECF6', base:'#22113A', ink:'#FF9ACB', accent:'#C2357F'},
-  {b:'Tối nay ra quán ngồi nha', k:'04 — Sóng âm', p:'Đánh nhau mệt thì ngồi xuống nói chuyện. Có tối cả băng tụ lại, bật mic kể chuyện đời, chọc nhau cười tới khuya. Ở đây ai cũng là anh em, không chỉ là đồng đội.',
+  {b:'Giữ cờ chặt vào nha!', k:'04 — Cướp cờ', p:'Hai đội, một lá cờ. Mở mỗi ngày lúc 13h, 16h, 2h và 5h. Đội thắng mỗi người nhận một Hòm Cướp Cờ, đội thua cũng có tiền về.',
+   law:{href:'luat.html', ten:'Luật thành phố', ds:[['Sinh mạng và chiến đấu','c4-sinh-mang-va-chien-dau'],['Hệ thống xử phạt','c2-he-thong-xu-phat']]},
    bg:'#FBEFF4', base:'#FFEAF4', ink:'#7A4DFF', accent:'#7A4DFF'}
 ];
 
@@ -307,16 +312,15 @@ var MODES = [
     });
   });
 
-  /* ---------- Mục lục ---------- */
+  /* ---------- Bảng Vào server ---------- */
   var dir = document.getElementById('dir'), dirBtn = document.getElementById('dirBtn');
   function setDir(o){
-    dir.classList.toggle('open', o); dirBtn.textContent = o ? 'Đóng' : 'Mục lục'; dirBtn.setAttribute('aria-expanded', o);
+    dir.classList.toggle('open', o); dirBtn.textContent = o ? 'Đóng' : 'Vào server'; dirBtn.setAttribute('aria-expanded', o);
     if (o){ dir.removeAttribute('inert'); dirBtn.style.position = 'relative'; dirBtn.style.zIndex = 30; paused = true; }
     else { dir.setAttribute('inert', ''); paused = false; t0 = performance.now(); }
   }
   dirBtn.addEventListener('click', function(){ setDir(!dir.classList.contains('open')); });
-  document.querySelectorAll('[data-open-dir]').forEach(function(b){ b.addEventListener('click', function(){ setDir(true); }); });
-  dir.querySelector('[data-close]').addEventListener('click', function(){ setDir(false); });
+  dir.addEventListener('click', function(e){ if (e.target === dir) setDir(false); });
   addEventListener('keydown', function(e){ if (e.key === 'Escape') setDir(false); });
   /* nút Đóng phải nằm trên overlay */
   document.querySelector('.top').style.zIndex = 25;
@@ -324,17 +328,27 @@ var MODES = [
   /* ---------- Chọn khu + tự chuyển ---------- */
   var listEl = document.getElementById('list');
   var btns = Array.from(document.querySelectorAll('#list button')), cur = 0, t0 = performance.now(), paused = false, DUR = 7000;
-  var desc = document.getElementById('desc'), dk = document.getElementById('descK'), dp = document.getElementById('descP'), count = document.getElementById('count');
+  var desc = document.getElementById('desc'), dk = document.getElementById('descK'), dp = document.getElementById('descP');
+  var lawList = document.getElementById('lawList'), lawAll = document.getElementById('lawAll');
+  function fillLaw(M){
+    lawList.textContent = '';
+    M.law.ds.forEach(function(d){
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = M.law.href + '#' + d[1]; a.textContent = d[0];
+      li.appendChild(a); lawList.appendChild(li);
+    });
+    lawAll.href = M.law.href; lawAll.textContent = 'Đọc ' + M.law.ten;
+  }
+  dp.textContent = MODES[0].p; fillLaw(MODES[0]);
   function select(i, fromUser){
     if (i === cur && fromUser) { t0 = performance.now(); return; }
     cur = (i + MODES.length) % MODES.length;
     btns.forEach(function(b, j){ b.setAttribute('aria-pressed', j === cur); b.querySelector('i').style.transform = 'scaleX(0)'; });
     var M = MODES[cur];
     document.body.style.backgroundColor = M.bg; root.style.setProperty('--accent', M.accent);
-    count.textContent = '0' + (cur + 1) + ' / 04';
     desc.classList.add('out');
     var bub = document.getElementById('bubble'); bub.classList.add('out');
-    setTimeout(function(){ dk.textContent = M.k; dp.textContent = M.p; desc.classList.remove('out'); bub.textContent = M.b; bub.classList.remove('out'); }, 260);
+    setTimeout(function(){ dk.textContent = M.k; dp.textContent = M.p; fillLaw(M); desc.classList.remove('out'); bub.textContent = M.b; bub.classList.remove('out'); }, 260);
     if (window.__orb) window.__orb.go(cur);
     var lb = btns[cur].parentNode; if (listEl.scrollWidth > listEl.clientWidth) listEl.scrollTo({left: lb.offsetLeft - 20, behavior: reduce ? 'auto' : 'smooth'});
     t0 = performance.now();
@@ -349,6 +363,10 @@ var MODES = [
   });
   listEl.addEventListener('pointerenter', function(){ paused = true; });
   listEl.addEventListener('pointerleave', function(){ paused = false; t0 = performance.now() - parseFloat(btns[cur].dataset.el || 0); });
+  desc.addEventListener('pointerenter', function(){ paused = true; });
+  desc.addEventListener('pointerleave', function(){ paused = false; t0 = performance.now() - parseFloat(btns[cur].dataset.el || 0); });
+  desc.addEventListener('focusin', function(){ paused = true; });
+  desc.addEventListener('focusout', function(){ paused = false; });
   if (!reduce) (function tick(now){
     var el = now - t0;
     if (paused) { btns[cur].dataset.el = el; }
