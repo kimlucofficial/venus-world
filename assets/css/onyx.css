@@ -1,0 +1,110 @@
+/* ============================================================
+   ONYX CITY — GIAO DIỆN DÙNG CHUNG
+   Màu chính: biến --red. Font: Anton (tiêu đề), Be Vietnam Pro (nội dung), Sriracha (chữ viết tay).
+   ============================================================ */
+:root{
+  --bg:#070606; --bg2:#0e0b0b; --line:#2a2324; --ink:#f2ede6; --soft:#b5aea4; --mute:#7d766d;
+  --red:#e3121b; --red-hi:#ff2b35; --red-bg:rgba(227,18,27,.1);
+  --fh:"Anton",Impact,sans-serif; --fb:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif; --fw:"Sriracha",cursive;
+  --pad:max(36px, env(safe-area-inset-left,0px)); --w:1320px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--fb);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{max-width:100%}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--red-hi);outline-offset:3px}
+mark{background:rgba(227,18,27,.35);color:#fff;padding:0 2px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--pad)}
+.hand{font-family:var(--fw);color:var(--red);font-size:24px;line-height:1.3}
+.h2{font-family:var(--fh);font-weight:400;font-size:clamp(46px,5.4vw,84px);line-height:1.08;text-transform:uppercase}
+.h2 em{font-style:normal;color:var(--red)}
+.outline{color:transparent;-webkit-text-stroke:2px var(--red)}
+
+/* ---- nhiễu hạt toàn trang ---- */
+.grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.06;mix-blend-mode:overlay}
+
+/* ---- màn mở đầu ---- */
+.loader{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:opacity .6s,visibility .6s}
+.loader img{width:min(420px,70vw);animation:ld-logo 1.6s both}
+.loader i{display:block;width:220px;height:3px;background:#2a1517;position:relative;overflow:hidden}
+.loader i::after{content:"";position:absolute;inset:0;background:var(--red);transform-origin:left;animation:ld-bar 1.6s both}
+.loader.done{opacity:0;visibility:hidden}
+@keyframes ld-logo{0%{transform:scale(.6);opacity:0;filter:blur(10px)}45%{transform:scale(1);opacity:1;filter:blur(0)}}
+@keyframes ld-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ---- thanh trên ---- */
+.top{position:absolute;top:0;left:0;right:0;z-index:50}
+.top .wrap{display:flex;gap:18px;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:22px}
+.top .logo img{height:56px;width:auto;display:block;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+.nav{display:flex;flex-wrap:wrap;gap:30px;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:right;transition:transform .3s}
+.nav a:hover::after,.nav a[aria-current]::after{transform:scaleX(1);transform-origin:left}
+.nav a[aria-current]{color:var(--red-hi)}
+.burger{display:none;width:46px;height:46px;border:1px solid rgba(242,237,230,.4);position:relative}
+.burger span,.burger::before,.burger::after{content:"";position:absolute;left:12px;right:12px;height:2px;background:var(--ink);transition:transform .3s,opacity .3s}
+.burger::before{top:15px}.burger span{top:22px}.burger::after{top:29px}
+.menu-open .burger::before{transform:translateY(7px) rotate(45deg)}.menu-open .burger span{opacity:0}.menu-open .burger::after{transform:translateY(-7px) rotate(-45deg)}
+.drawer{position:fixed;inset:0;z-index:45;background:rgba(7,6,6,.96);backdrop-filter:blur(10px);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 32px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.drawer a{font-family:var(--fh);font-size:44px;text-transform:uppercase;line-height:1.2}
+.drawer a:hover{color:var(--red-hi)}
+.menu-open .drawer{opacity:1;visibility:visible}
+
+/* ---- nút ---- */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;font-family:var(--fh);font-size:20px;letter-spacing:1px;text-transform:uppercase;padding:16px 32px;transition:transform .2s,box-shadow .2s,background .2s,color .2s}
+.btn-red{background:var(--red);color:#fff;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.btn-red:hover{transform:translateY(-3px);box-shadow:0 14px 40px -8px rgba(227,18,27,.8)}
+.btn-red::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 3.4s infinite}
+.btn-ghost{border:1px solid rgba(242,237,230,.5);background:rgba(7,6,6,.3);backdrop-filter:blur(6px)}
+.btn-ghost:hover{border-color:var(--ink);background:rgba(242,237,230,.08)}
+.btn-sm{font-size:16px;padding:12px 22px}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+
+/* ---- chữ glitch ---- */
+.glitch{position:relative}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none}
+.glitch::before{color:#ff1a2b;animation:g1 3.2s infinite steps(1)}
+.glitch::after{color:#2af0ff;animation:g2 3.2s infinite steps(1);mix-blend-mode:screen}
+@keyframes g1{0%,86%,100%{clip-path:inset(0 0 100% 0);transform:none}88%{clip-path:inset(20% 0 55% 0);transform:translate(-6px,0)}92%{clip-path:inset(60% 0 12% 0);transform:translate(5px,0)}}
+@keyframes g2{0%,84%,100%{clip-path:inset(0 0 100% 0);transform:none}87%{clip-path:inset(40% 0 35% 0);transform:translate(6px,0)}91%{clip-path:inset(8% 0 80% 0);transform:translate(-4px,0)}}
+
+/* ---- tia lửa bay ---- */
+.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.embers span{position:absolute;bottom:-20px;border-radius:50%;background:var(--red-hi);box-shadow:0 0 12px var(--red-hi);animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(1);opacity:0}10%{opacity:1}100%{transform:translateY(-105vh) scale(.4);opacity:0}}
+
+/* ---- xuất hiện khi cuộn (chỉ ẩn khi JS chạy) ---- */
+.js .rv{opacity:0;transform:translateY(60px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.js .rv.l{transform:translateX(-70px)}
+.js .rv.in{opacity:1;transform:none}
+
+/* ---- dải chữ chạy ---- */
+.mq{position:relative;z-index:5;overflow:hidden;white-space:nowrap}
+.mq > div{display:flex;width:max-content;gap:44px;animation:mq 26s linear infinite}
+.mq.rev > div{animation:mqr 32s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes mqr{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+
+/* ---- toast ---- */
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);opacity:0;visibility:hidden;z-index:90;background:var(--red);color:#fff;font-weight:700;padding:11px 18px;transition:opacity .3s,transform .3s,visibility .3s}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+/* ---- chân trang ---- */
+.foot{border-top:1px solid var(--line);overflow:hidden}
+.foot .big{font-family:var(--fh);font-size:clamp(110px,22vw,340px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:2px rgba(227,18,27,.35);margin-top:40px;white-space:nowrap}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center;padding-top:30px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
+.foot img{height:46px;width:auto}
+
+@media (max-width:860px){
+  :root{--pad:22px}
+  .top .nav,.top .btn{display:none}
+  .burger{display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .js .rv{opacity:1;transform:none}
+}

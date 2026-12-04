@@ -1,10 +1,10 @@
 /* ============================================================
-   VENUS GANG RULES 2026 — NỘI DUNG CHO luat-gang.html
+   ONYX GANG RULES 2026 — NỘI DUNG CHO luat-gang.html
    Cùng cấu trúc với data-luat.js: { id, ten, mo, dieu:[{ so, t, n, phat }] }
    Sửa nội dung ở đây, trang tự dựng mục lục và ô tìm kiếm.
    ============================================================ */
 
-var VENUS_LUAT = {
+var ONYX_LUAT = {
   "nhan": "Phần",
   "capNhat": "29.10.2026",
   "chuong": [
@@ -613,7 +613,7 @@ var VENUS_LUAT = {
           "so": "32",
           "t": "Hiệu lực bộ luật",
           "n": [
-            "Bộ luật VENUS GANG RULES 2026 áp dụng đối với toàn bộ Gang thuộc VENUS WORLD – PVP ROLEPLAY.",
+            "Bộ luật ONYX GANG RULES 2026 áp dụng đối với toàn bộ Gang thuộc ONYX CITY – PVP ROLEPLAY.",
             "Những tình huống chưa được quy định cụ thể sẽ do BQT xem xét dựa trên luật thành phố, nguyên tắc RP và bằng chứng thực tế.",
             "Mọi thay đổi, bổ sung hoặc điều chỉnh phải được thông báo qua kênh chính thức của thành phố."
           ]

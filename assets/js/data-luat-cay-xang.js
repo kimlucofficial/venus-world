@@ -1,5 +1,5 @@
-/* Luật chiếm đóng Cây Xăng — VENUS PvP GANG RULES 2026, nội dung theo văn bản BQT cung cấp. */
-var VENUS_LUAT = {
+/* Luật chiếm đóng Cây Xăng — ONYX PvP GANG RULES 2026, nội dung theo văn bản BQT cung cấp. */
+var ONYX_LUAT = {
   "nhan": "Phần",
   "capNhat": "06.11.2026",
   "chuong": [
@@ -190,7 +190,7 @@ var VENUS_LUAT = {
             "1. Mọi Gang có trách nhiệm tuân thủ quy định và quản lý thành viên tham gia.",
             "2. Trường hợp nhiều Gang đến cùng lúc, xảy ra lỗi hệ thống hoặc kết quả không rõ ràng, BQT sẽ căn cứ dữ liệu hệ thống và bằng chứng để phân xử.",
             "3. Nghiêm cấm lợi dụng sơ hở của luật hoặc cơ chế sự kiện để tạo lợi thế không công bằng.",
-            "4. Các trường hợp vi phạm được xử lý theo mức độ và bằng chứng. Quyết định xử lý cuối cùng thuộc về BQT VENUS WORLD."
+            "4. Các trường hợp vi phạm được xử lý theo mức độ và bằng chứng. Quyết định xử lý cuối cùng thuộc về BQT ONYX CITY."
           ]
         }
       ]
