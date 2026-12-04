@@ -66,7 +66,7 @@ section{position:relative;z-index:3}
 .family .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,6,6,.2) 0%,rgba(7,6,6,.55) 45%,rgba(7,6,6,.95) 75%),linear-gradient(0deg,#070606 0%,transparent 25%,transparent 80%,#070606 100%)}
 .family .wrap{position:relative;height:100%;display:flex;align-items:center;justify-content:flex-end}
 .family .box{max-width:500px}
-.family p{margin:20px 0 26px;color:#c8c1b7;font-size:17px}
+.family .h2{margin-bottom:26px}.family p{margin:20px 0 26px;color:#c8c1b7;font-size:17px}
 .tags{display:flex;flex-wrap:wrap;gap:10px}
 .tags span{border:1px solid rgba(227,18,27,.6);background:rgba(227,18,27,.12);padding:8px 16px;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase}
 
@@ -92,6 +92,20 @@ section{position:relative;z-index:3}
 .facts{display:flex;flex-wrap:wrap;gap:34px}
 .facts b{display:block;font-family:var(--fh);font-weight:400;font-size:42px;color:var(--red)}
 .facts span{color:#8f897f;font-size:14px}
+.sub{font-family:var(--fh);font-weight:400;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:var(--soft);margin:30px 0 12px}
+.evs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px}
+.evs div{border:1px solid var(--line);background:var(--bg2);padding:16px 18px;transition:border-color .3s,transform .3s}
+.evs div:hover{border-color:var(--red);transform:translateY(-3px)}
+.evs b{display:block;font-family:var(--fh);font-weight:400;font-size:24px;text-transform:uppercase;color:var(--red)}
+.evs span{font-size:13px;color:var(--mute);font-weight:700;letter-spacing:1px}
+.crank{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-width:520px}
+.crank li{display:flex;align-items:center;gap:20px;padding:16px 12px;border-bottom:1px solid var(--line);transition:padding .3s,background .3s}
+.crank li:hover{padding-left:22px;background:rgba(227,18,27,.08)}
+.crank .r{font-family:var(--fh);font-size:34px;line-height:1;width:54px;flex:none;color:transparent;-webkit-text-stroke:1.5px var(--red)}
+.crank .nm{flex:1;font-family:var(--fh);font-size:22px;text-transform:uppercase}
+.crank .pt{font-weight:700;color:var(--soft)}
+.crank .first{background:var(--red-bg);border-left:3px solid var(--red)}
+.crank .first .r{color:var(--red);-webkit-text-stroke:0}
 .couple{position:relative;display:flex;justify-content:center;align-items:flex-end;min-height:600px}
 .couple::before{content:"";position:absolute;left:8%;right:8%;top:60px;bottom:0;background:var(--red);clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)}
 .couple img{position:relative;height:620px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6))}
@@ -172,11 +186,9 @@ section{position:relative;z-index:3}
   <div class="shade" aria-hidden="true"></div>
   <div class="scan" aria-hidden="true"></div>
   <div class="embers" data-embers="34" aria-hidden="true"></div>
-  <img class="char" src="assets/img/layla.webp" alt="Nhân vật Layla">
   <div class="copy wrap">
-    <div class="badge">Season 01 — <span data-countdown>Đang mở cửa</span></div>
+    <div class="badge">Season 01 — Chưa phát hành</div>
     <h1 class="glitch" data-text="ONYX CITY">ONYX CITY</h1>
-    <p>Thành phố của gia tộc, lãnh thổ và những trận cận chiến tay đôi. <span class="hand" style="font-size:22px">chọn phe đi.</span></p>
     <div class="acts">
       <a class="btn btn-red" href="#vao-server">Vào thành phố</a>
       <a class="btn btn-ghost" href="luat.html">Luật thành phố</a>
@@ -203,9 +215,7 @@ section{position:relative;z-index:3}
     <div class="hand rv l">vì sao là Onyx?</div>
     <h2 class="h2 rv l">Không chỉ là<br>một server</h2>
     <div class="rows">
-      <div class="row rv"><span class="no">01</span><div><b>Gia tộc có thực quyền</b><span>Quỹ, cấp bậc, lãnh thổ — gia tộc mạnh được cả thành phố nhìn thấy.</span></div></div>
-      <div class="row rv"><span class="no">02</span><div><b>Cận chiến, không súng</b><span>Không có súng — chỉ có cận chiến giữa các gia tộc. Thắng nhờ đồng đội và bản lĩnh.</span></div></div>
-      <div class="row rv"><span class="no">03</span><div><b>Luật rõ ràng</b><span>Mỗi điều luật đều ghi rõ mức xử phạt. Không đồng ý thì mở ticket khiếu nại.</span></div></div>
+      <div class="row rv"><span class="no">01</span><div><b>Luật rõ ràng</b><span>Mỗi điều luật đều ghi rõ mức xử phạt. Không đồng ý thì mở ticket khiếu nại.</span></div></div>
     </div>
   </div>
 </section>
@@ -217,7 +227,6 @@ section{position:relative;z-index:3}
     <div class="box rv">
       <div class="hand">gia tộc</div>
       <h2 class="h2">Mỗi gia tộc<br>là một đế chế</h2>
-      <p>Lập gia tộc, xây quỹ, giữ lãnh thổ bằng nắm đấm và gậy gộc. Bàn bài hôm nay là bàn đàm phán ngày mai.</p>
       <div class="tags"><span>Quỹ gia tộc</span><span>Chiếm đóng</span><span>Cây xăng</span><span>Bảng vinh danh</span></div>
     </div>
   </div>
@@ -241,15 +250,22 @@ section{position:relative;z-index:3}
   </div>
 </section>
 
-<section class="wrap life">
+<section id="couple-rank" class="wrap life">
   <div>
-    <div class="hand rv l">ngoài những trận cận chiến</div>
-    <h2 class="h2 rv l">Sống một<br>cuộc đời khác</h2>
-    <p class="rv">Làm nghề, mở tiệm, kết bạn, yêu đương. Onyx là nơi mỗi cư dân viết câu chuyện của riêng mình — có người chọn đường phố, có người chọn bình yên.</p>
-    <div class="facts rv">
-      <div><b>Nghề</b><span>sạch &amp; bẩn</span></div>
-      <div><b>Doanh nghiệp</b><span>do cư dân vận hành</span></div>
-      <div><b>Sự kiện</b><span>mỗi tuần</span></div>
+    <div class="hand rv l">cặp đôi của Onyx</div>
+    <h2 class="h2 rv l">Couple Rank<br><em>&amp; Sự kiện</em></h2>
+    <h3 class="sub rv">Couple Rank</h3>
+    <ol class="crank">
+      <li class="rv first"><span class="r">01</span><span class="nm">[TÊN CẶP ĐÔI]</span><span class="pt">[ĐIỂM]</span></li>
+      <li class="rv"><span class="r">02</span><span class="nm">[TÊN CẶP ĐÔI]</span><span class="pt">[ĐIỂM]</span></li>
+      <li class="rv"><span class="r">03</span><span class="nm">[TÊN CẶP ĐÔI]</span><span class="pt">[ĐIỂM]</span></li>
+    </ol>
+    <h3 class="sub rv">Sự kiện</h3>
+    <div class="evs">
+      <div class="rv"><b>Chiếm đóng</b><span>[THỨ · GIỜ]</span></div>
+      <div class="rv"><b>Cây xăng</b><span>[THỨ · GIỜ]</span></div>
+      <div class="rv"><b>Airdrop</b><span>[THỨ · GIỜ]</span></div>
+      <div class="rv"><b>Đánh story</b><span>[THỨ · GIỜ]</span></div>
     </div>
   </div>
   <div class="couple"><img class="rv" src="assets/img/couple.webp" alt="Cặp đôi Gumbee và Layla"></div>
@@ -275,12 +291,10 @@ section{position:relative;z-index:3}
 
 <div class="gal" aria-label="Khoảnh khắc Onyx"><div>
   <figure style="width:420px"><img src="assets/img/street.webp" alt="Cư dân Onyx trước Rockford Plaza" loading="lazy"></figure>
-  <figure style="width:280px;background:linear-gradient(180deg,#e3121b,#5a0008)"><img src="assets/img/layla.webp" alt="Layla" loading="lazy" style="object-fit:contain"></figure>
   <figure style="width:460px"><img src="assets/img/mafia.webp" alt="Bàn bài của ông trùm" loading="lazy"></figure>
   <figure style="width:340px;background:linear-gradient(180deg,#2a0b0e,#070606)"><img src="assets/img/girls4.webp" alt="Nhóm bạn Onyx" loading="lazy" style="object-fit:contain"></figure>
   <figure style="width:260px;background:linear-gradient(180deg,#f2ede6,#c9c0b4)"><img src="assets/img/couple.webp" alt="Gumbee và Layla" loading="lazy" style="object-fit:contain"></figure>
   <figure style="width:420px" aria-hidden="true"><img src="assets/img/street.webp" alt="" loading="lazy"></figure>
-  <figure style="width:280px;background:linear-gradient(180deg,#e3121b,#5a0008)" aria-hidden="true"><img src="assets/img/layla.webp" alt="" loading="lazy" style="object-fit:contain"></figure>
   <figure style="width:460px" aria-hidden="true"><img src="assets/img/mafia.webp" alt="" loading="lazy"></figure>
   <figure style="width:340px;background:linear-gradient(180deg,#2a0b0e,#070606)" aria-hidden="true"><img src="assets/img/girls4.webp" alt="" loading="lazy" style="object-fit:contain"></figure>
   <figure style="width:260px;background:linear-gradient(180deg,#f2ede6,#c9c0b4)" aria-hidden="true"><img src="assets/img/couple.webp" alt="" loading="lazy" style="object-fit:contain"></figure>

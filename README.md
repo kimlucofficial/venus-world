@@ -89,8 +89,8 @@ Trang tự dựng mục lục, số chương / số điều, ô tìm kiếm (gõ
 ## 5. Thay / thêm ảnh
 
 Ảnh nằm trong `assets/img/`. Nên xuất `.webp`, ngang ~1600px, dưới 300KB.
-- Ảnh nền đầu trang chủ: `street.webp` · nhân vật đứng bên phải: `layla.webp` (nền trong suốt)
-- Phần "Vì sao là Onyx": `girls4.webp` · phần Gia tộc + đầu trang luật: `mafia.webp` · phần "Sống một cuộc đời khác": `couple.webp`
+- Ảnh nền đầu trang chủ: `street.webp`
+- Phần "Vì sao là Onyx": `girls4.webp` · phần Gia tộc + đầu trang luật: `mafia.webp` · phần "Couple Rank & Sự kiện": `couple.webp`
 - Thay ảnh cùng tên là xong, không phải sửa HTML.
 
 ## 6. Deploy
