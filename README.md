@@ -4,7 +4,8 @@ Website tĩnh, chuyển từ web Venus World cũ sang Onyx Community. Không c�
 
 ```
 onyx-city/
-├─ index.html            ← Trang chủ (giới thiệu, family, luật, vào server, hỏi đáp)
+├─ trangchu.html         ← Trang chủ (giới thiệu, family, luật, vào server, hỏi đáp) → link: /trangchu
+├─ index.html            ← chỉ để vào onyxcommunity.asia/ tự chuyển sang /trangchu (giữ thẻ Discord)
 ├─ luat.html             ← Luật thành phố (luật roleplay cơ bản)
 ├─ luat-hinh-su.html     ← Luật Hình sự & Dân sự
 ├─ luat-family.html        ← Luật Family
@@ -30,7 +31,7 @@ onyx-city/
 
 ## 1. Chạy thử
 
-Mở thẳng `index.html` bằng trình duyệt, hoặc:
+Mở thẳng `trangchu.html` bằng trình duyệt, hoặc:
 
 ```
 cd onyx-city
@@ -103,3 +104,12 @@ Upload cả thư mục lên hosting hiện tại (hoặc Netlify Drop / Cloudfla
 - Màn mở đầu chỉ chạy lần đầu mỗi phiên trình duyệt.
 - Hiệu ứng nặng tự tắt khi máy bật `prefers-reduced-motion`; nội dung vẫn hiện nếu JS lỗi.
 - Không dùng thư viện ngoài (đã bỏ three.js của bản Venus).
+
+## 8. Link gọn (không có .html)
+
+Web chạy trên GitHub Pages nên link không cần đuôi `.html`:
+`/trangchu`, `/luat`, `/luat-hinh-su`, `/luat-family`, `/luat-cay-xang`, `/luat-airdrop`.
+Mọi nút trong web đã trỏ theo kiểu này. Ai mở link cũ có `.html` thì thanh địa chỉ tự được rút gọn.
+Thêm trang mới: tạo `ten-trang.html` là có link `/ten-trang`.
+Lưu ý: link bắt đầu bằng `/` nên khi mở file trực tiếp trên máy (file://) các nút sẽ không chạy — hãy chạy thử bằng `python3 -m http.server`.
+Nếu đổi `index.html`, nhớ giữ các thẻ og: để dán link onyxcommunity.asia vào Discord vẫn hiện khung có ảnh.

@@ -12,6 +12,12 @@
   var $$ = function(s, c){ return Array.prototype.slice.call((c || doc).querySelectorAll(s)); };
   root.classList.add('js');
 
+  /* ---------- link gọn: bỏ đuôi .html trên thanh địa chỉ ---------- */
+  if (location.protocol.indexOf('http') === 0 && /\.html$/.test(location.pathname)){
+    var clean = location.pathname.replace(/\.html$/, '');
+    try { history.replaceState(null, '', clean + location.search + location.hash); } catch(e){}
+  }
+
   /* ---------- toast ---------- */
   var toast = doc.getElementById('toast'), tt;
   function say(m){ if (!toast) return; toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(function(){ toast.classList.remove('show'); }, 1800); }
