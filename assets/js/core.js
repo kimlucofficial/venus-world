@@ -13,8 +13,8 @@
   root.classList.add('js');
 
   /* ---------- link gọn: bỏ đuôi .html trên thanh địa chỉ ---------- */
-  if (location.protocol.indexOf('http') === 0 && /\.html$/.test(location.pathname)){
-    var clean = location.pathname.replace(/\.html$/, '');
+  if (location.protocol.indexOf('http') === 0 && /index\.html$/.test(location.pathname)){
+    var clean = location.pathname.replace(/index\.html$/, '');
     try { history.replaceState(null, '', clean + location.search + location.hash); } catch(e){}
   }
 

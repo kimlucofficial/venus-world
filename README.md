@@ -4,7 +4,7 @@ Website tĩnh, chuyển từ web Venus World cũ sang Onyx Community. Không c�
 
 ```
 onyx-city/
-├─ trangchu.html         ← Trang chủ (giới thiệu, family, luật, vào server, hỏi đáp) → link: /trangchu
+├─ trangchu/index.html   ← Trang chủ → link /trangchu/  (các trang luật cũng là thư mục, xem mục 8)
 ├─ index.html            ← chỉ để vào onyxcommunity.asia/ tự chuyển sang /trangchu (giữ thẻ Discord)
 ├─ luat.html             ← Luật thành phố (luật roleplay cơ bản)
 ├─ luat-hinh-su.html     ← Luật Hình sự & Dân sự
@@ -31,7 +31,7 @@ onyx-city/
 
 ## 1. Chạy thử
 
-Mở thẳng `trangchu.html` bằng trình duyệt, hoặc:
+Chạy bằng một server tĩnh (mở file trực tiếp sẽ thiếu ảnh/CSS vì đường dẫn bắt đầu bằng `/`):
 
 ```
 cd onyx-city
@@ -107,9 +107,19 @@ Upload cả thư mục lên hosting hiện tại (hoặc Netlify Drop / Cloudfla
 
 ## 8. Link gọn (không có .html)
 
-Web chạy trên GitHub Pages nên link không cần đuôi `.html`:
-`/trangchu`, `/luat`, `/luat-hinh-su`, `/luat-family`, `/luat-cay-xang`, `/luat-airdrop`.
-Mọi nút trong web đã trỏ theo kiểu này. Ai mở link cũ có `.html` thì thanh địa chỉ tự được rút gọn.
-Thêm trang mới: tạo `ten-trang.html` là có link `/ten-trang`.
-Lưu ý: link bắt đầu bằng `/` nên khi mở file trực tiếp trên máy (file://) các nút sẽ không chạy — hãy chạy thử bằng `python3 -m http.server`.
-Nếu đổi `index.html`, nhớ giữ các thẻ og: để dán link onyxcommunity.asia vào Discord vẫn hiện khung có ảnh.
+Mỗi trang nằm trong một thư mục riêng, nên link không cần đuôi `.html` và chạy được trên mọi hosting (GitHub Pages, Vercel, cPanel…):
+
+| Link | File thật |
+|---|---|
+| `/trangchu/` | `trangchu/index.html` |
+| `/luat/` | `luat/index.html` |
+| `/luat-hinh-su/` | `luat-hinh-su/index.html` |
+| `/luat-family/` | `luat-family/index.html` |
+| `/luat-cay-xang/` | `luat-cay-xang/index.html` |
+| `/luat-airdrop/` | `luat-airdrop/index.html` |
+
+- Gõ thiếu dấu `/` cuối (vd `/luat`) hosting tự thêm vào.
+- `index.html` ở thư mục gốc chỉ chuyển sang `/trangchu/` (vẫn giữ thẻ og: để dán link vào Discord hiện khung có ảnh).
+- Các file `.html` ở thư mục gốc (`luat.html`, `trangchu.html`, `luat-gang.html`, `hoi-dap.html`…) chỉ còn là trang chuyển hướng cho link cũ — **sửa nội dung trong thư mục**, không sửa các file này.
+- Ảnh, CSS, JS dùng đường dẫn bắt đầu bằng `/assets/...`, nên mở file trực tiếp trên máy sẽ không hiện đủ — chạy thử bằng `python3 -m http.server` rồi vào `localhost:8000`.
+- Thêm trang mới: tạo thư mục `ten-trang/` chứa `index.html` → link `/ten-trang/`.
