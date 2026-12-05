@@ -4,10 +4,10 @@ Website tĩnh, chuyển từ web Venus World cũ sang Onyx Community. Không c�
 
 ```
 onyx-city/
-├─ index.html            ← Trang chủ (giới thiệu, gia tộc, luật, vào server, hỏi đáp)
+├─ index.html            ← Trang chủ (giới thiệu, family, luật, vào server, hỏi đáp)
 ├─ luat.html             ← Luật thành phố (luật roleplay cơ bản)
 ├─ luat-hinh-su.html     ← Luật Hình sự & Dân sự
-├─ luat-gang.html        ← Luật Gang
+├─ luat-family.html        ← Luật Family
 ├─ luat-cay-xang.html    ← Luật Cây Xăng
 ├─ luat-airdrop.html     ← Luật Airdrop
 ├─ gioi-thieu.html, thanh-pho.html, vao-server.html, hoi-dap.html
@@ -22,7 +22,7 @@ onyx-city/
       ├─ luat.js         ← script trang luật (mục lục, tìm kiếm, mở/thu điều)
       ├─ data-luat.js            ← ★ nội dung Luật thành phố
       ├─ data-luat-hinh-su.js    ← ★ nội dung Luật Hình sự & Dân sự
-      ├─ data-luat-gang.js       ← ★ nội dung Luật Gang
+      ├─ data-luat-family.js       ← ★ nội dung Luật Family
       ├─ data-luat-cay-xang.js   ← ★ nội dung Luật Cây Xăng
       ├─ data-luat-airdrop.js    ← ★ nội dung Luật Airdrop
       └─ data-faq.js             ← ★ nội dung Hỏi đáp
@@ -90,7 +90,7 @@ Trang tự dựng mục lục, số chương / số điều, ô tìm kiếm (gõ
 
 Ảnh nằm trong `assets/img/`. Nên xuất `.webp`, ngang ~1600px, dưới 300KB.
 - Ảnh nền đầu trang chủ: `street.webp`
-- Phần "Vì sao là Onyx": `girls4.webp` · phần Gia tộc + đầu trang luật: `mafia.webp` · phần "Couple Rank & Sự kiện": `couple.webp`
+- Phần "Vì sao là Onyx": `girls4.webp` · phần Family + đầu trang luật: `mafia.webp` · phần "Couple Rank & Sự kiện": `couple.webp`
 - Thay ảnh cùng tên là xong, không phải sửa HTML.
 
 ## 6. Deploy

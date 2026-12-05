@@ -376,17 +376,17 @@ var ONYX_LUAT = {
    "dieu": [
     {
      "so": "15.1",
-     "t": "Dùng Vùng đỏ, hoặc vàng để gọi cả gia tộc ra để đánh công an trong khi bạn đang trong một tình…",
+     "t": "Dùng Vùng đỏ, hoặc vàng để gọi cả family ra để đánh công an trong khi bạn đang trong một tình…",
      "n": [
-      "Dùng Vùng đỏ, hoặc vàng để gọi cả gia tộc ra để đánh công an trong khi bạn đang trong một tình huống tương tác với công an khác (điều này phi thực tế - vì nếu đúng đời thực bạn sẽ bị khống chế ngay lập tức, nếu chấp nhận bị khống chế thì thành phố sẽ cho bạn chơi)"
+      "Dùng Vùng đỏ, hoặc vàng để gọi cả family ra để đánh công an trong khi bạn đang trong một tình huống tương tác với công an khác (điều này phi thực tế - vì nếu đúng đời thực bạn sẽ bị khống chế ngay lập tức, nếu chấp nhận bị khống chế thì thành phố sẽ cho bạn chơi)"
      ],
      "phat": "Xử phạt: Ban 3 ngày / 7 ngày/Vĩnh viễn"
     },
     {
      "so": "15.2",
-     "t": "Trong tình huống đang combat, tương tác giữa các gia tộc…",
+     "t": "Trong tình huống đang combat, tương tác giữa các family…",
      "n": [
-      "Trong tình huống đang combat, tương tác giữa các gia tộc, cảm thấy bất lợi sử dụng cách chạy vào vùng xanh để trốn tránh nhiệm, hoặc để những người khác phe trong tình huống không thể tiếp tục tình huống với bạn"
+      "Trong tình huống đang combat, tương tác giữa các family, cảm thấy bất lợi sử dụng cách chạy vào vùng xanh để trốn tránh nhiệm, hoặc để những người khác phe trong tình huống không thể tiếp tục tình huống với bạn"
      ],
      "phat": "Xử phạt: Ban 3 ngày / 7 ngày/Vĩnh viễn"
     }
@@ -495,17 +495,17 @@ var ONYX_LUAT = {
    ]
   },
   {
-   "id": "c21-luat-trang-phuc-gia-toc-doc-quyen",
-   "ten": "LUẬT TRANG PHỤC GIA TỘC (ĐỘC QUYỀN)",
-   "muc": "Luật trang phục gia tộc (độc quyền)",
+   "id": "c21-luat-trang-phuc-family-doc-quyen",
+   "ten": "LUẬT TRANG PHỤC FAMILY (ĐỘC QUYỀN)",
+   "muc": "Luật trang phục family (độc quyền)",
    "dieu": [
     {
      "so": "21.1",
-     "t": "Công dân không được phép mặc đồ của các gia tộc đã đăng ký đồ độc quyền với TP",
+     "t": "Công dân không được phép mặc đồ của các family đã đăng ký đồ độc quyền với TP",
      "n": [
-      "Công dân không được phép mặc đồ của các gia tộc đã đăng ký đồ độc quyền với TP",
-      "Khi bị nhắc nhở thay đồ vì lí do đồ gia tộc, công dân có trách nhiệm thay đồ khác ngay sau khi nhận được yêu cầu",
-      "Trường hợp cố ý không thay mà vẫn tiếp tục cố tình sử dụng trang phục đó, tộc trưởng hoặc đại diện gia tộc có thể chụp hình, quay record lai để yêu cầu BQT xử lý"
+      "Công dân không được phép mặc đồ của các family đã đăng ký đồ độc quyền với TP",
+      "Khi bị nhắc nhở thay đồ vì lí do đồ family, công dân có trách nhiệm thay đồ khác ngay sau khi nhận được yêu cầu",
+      "Trường hợp cố ý không thay mà vẫn tiếp tục cố tình sử dụng trang phục đó, leader hoặc đại diện family có thể chụp hình, quay record lai để yêu cầu BQT xử lý"
      ],
      "phat": "Lần 1: nhắc nhở; lần 2 Ban 3 - 5 ngày; lần 3 Ban vĩnh viễn"
     }
@@ -530,8 +530,8 @@ var ONYX_LUAT = {
   },
   {
    "id": "c23-luat-combat-va-giai-quyet-mau-thuan-inga",
-   "ten": "LUẬT COMBAT VÀ GIẢI QUYẾT MÂU THUẪN INGAME GIỮA CÁC GIA TỘC",
-   "muc": "Luật combat và giải quyết mâu thuẫn ingame giữa các gia tộc",
+   "ten": "LUẬT COMBAT VÀ GIẢI QUYẾT MÂU THUẪN INGAME GIỮA CÁC FAMILY",
+   "muc": "Luật combat và giải quyết mâu thuẫn ingame giữa các family",
    "dieu": [
     {
      "so": "23.1",
@@ -585,22 +585,22 @@ var ONYX_LUAT = {
      "so": "23.7",
      "t": "Mọi mâu thuẫn chỉ giải quyết = 1 cuộc ẩu đả…",
      "n": [
-      "Mọi mâu thuẫn chỉ giải quyết = 1 cuộc ẩu đả, cấm mọi hành vi ghi nhớ tình huống cũ và giải quyết bằng hình thức camp để tấn công vô cớ một cá nhân riêng lẻ của một gia tộc khác khi họ đang chưa nằm trong khu vực vùng đỏ thuộc quyền sở hữu của gia tộc bạn hoặc không mặc, trang bị bất cứ một vật phẩm xác định danh tính đây là thành viên của gia tộc mà bạn đang có mâu thuẫn"
+      "Mọi mâu thuẫn chỉ giải quyết = 1 cuộc ẩu đả, cấm mọi hành vi ghi nhớ tình huống cũ và giải quyết bằng hình thức camp để tấn công vô cớ một cá nhân riêng lẻ của một family khác khi họ đang chưa nằm trong khu vực vùng đỏ thuộc quyền sở hữu của family bạn hoặc không mặc, trang bị bất cứ một vật phẩm xác định danh tính đây là thành viên của family mà bạn đang có mâu thuẫn"
      ],
      "phat": "Vi phạm: BAN 3 ngày người vi phạm. Nếu không tìm ra người vi phạm người đứng đầu chịu trách nhiệm thay - tái diễn = BAN vĩnh viễn."
     }
    ]
   },
   {
-   "id": "c24-quy-dinh-gia-toc",
-   "ten": "QUY ĐỊNH GIA TỘC",
-   "muc": "Quy định gia tộc",
+   "id": "c24-quy-dinh-family",
+   "ten": "QUY ĐỊNH FAMILY",
+   "muc": "Quy định family",
    "dieu": [
     {
      "so": "24.1",
-     "t": "Một Gia tộc phải có cùng chung một mục đích phát triển và thường xuyên hoạt động cùng nhau",
+     "t": "Một Family phải có cùng chung một mục đích phát triển và thường xuyên hoạt động cùng nhau",
      "n": [
-      "Một Gia tộc phải có cùng chung một mục đích phát triển và thường xuyên hoạt động cùng nhau"
+      "Một Family phải có cùng chung một mục đích phát triển và thường xuyên hoạt động cùng nhau"
      ]
     },
     {
@@ -619,9 +619,9 @@ var ONYX_LUAT = {
     },
     {
      "so": "24.4",
-     "t": "Nghiêm cấm các hành vi non Roleplay nhận diện thành viên gia tộc khác bằng giọng nói…",
+     "t": "Nghiêm cấm các hành vi non Roleplay nhận diện thành viên family khác bằng giọng nói…",
      "n": [
-      "Nghiêm cấm các hành vi non Roleplay nhận diện thành viên gia tộc khác bằng giọng nói, mái tóc, khuôn mặt… Bắt buộc phải sử dụng màu áo để phân biệt gia tộc."
+      "Nghiêm cấm các hành vi non Roleplay nhận diện thành viên family khác bằng giọng nói, mái tóc, khuôn mặt… Bắt buộc phải sử dụng màu áo để phân biệt family."
      ]
     },
     {
@@ -634,9 +634,9 @@ var ONYX_LUAT = {
     },
     {
      "so": "24.6",
-     "t": "Trường hợp người chơi là thành viên của một gia tộc khi tham gia tình huống cướp…",
+     "t": "Trường hợp người chơi là thành viên của một family khi tham gia tình huống cướp…",
      "n": [
-      "Trường hợp người chơi là thành viên của một gia tộc khi tham gia tình huống cướp, bán buôn, làm nghề bẩn bắt buộc phải tuân thủ tình huống và luật hình sự theo quy định của thành phố."
+      "Trường hợp người chơi là thành viên của một family khi tham gia tình huống cướp, bán buôn, làm nghề bẩn bắt buộc phải tuân thủ tình huống và luật hình sự theo quy định của thành phố."
      ],
      "phat": "Vi phạm: BAN 3 ngày người vi phạm. Nếu không tìm ra người vi phạm người đứng đầu chịu trách nhiệm thay - tái diễn = BAN vĩnh viễn."
     }

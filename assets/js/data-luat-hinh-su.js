@@ -629,7 +629,7 @@ var ONYX_LUAT = {
      "so": "16.1",
      "t": "Khi bắt cóc người chơi đội bắt cóc phải có ít nhất 3 người trở lên và người bị bắt cóc phải…",
      "n": [
-      "Khi bắt cóc người chơi đội bắt cóc phải có ít nhất 3 người trở lên và người bị bắt cóc phải là người đang hoạt động những nơi vắng vẻ dưới 3 người khác gia tộc xung quanh và người tổ chức bắt cóc bắt buộc phải có hung khí khống chế con tin.",
+      "Khi bắt cóc người chơi đội bắt cóc phải có ít nhất 3 người trở lên và người bị bắt cóc phải là người đang hoạt động những nơi vắng vẻ dưới 3 người khác family xung quanh và người tổ chức bắt cóc bắt buộc phải có hung khí khống chế con tin.",
       "- Có thể dàn dựng tình huống bắt cóc hoặc giả mạo con tin để tham gia các hoạt động trong server.",
       "- Người chơi không được phép sử dụng emote + tương tác (trick) công dân trong F1 để bắt cóc người khác khi mục tiêu bắt cóc chưa bị trói (buộc tay bằng dây rút)",
       "- Người bị bắt cóc bắt buộc phải là người đang bị buộc tay bằng dây rút.",
@@ -783,7 +783,7 @@ var ONYX_LUAT = {
      "so": "20.1",
      "t": "Tất cả các khu vực làm nghề sạch (không bao gồm vườn cần sa…",
      "n": [
-      "Tất cả các khu vực làm nghề sạch (không bao gồm vườn cần sa, vườn cocaine), khu trong thành phố (ngoại trừ địa bàn của các gia tộc) không được thu phép bảo kê hoặc gây rối trật tự khu vực này."
+      "Tất cả các khu vực làm nghề sạch (không bao gồm vườn cần sa, vườn cocaine), khu trong thành phố (ngoại trừ địa bàn của các family) không được thu phép bảo kê hoặc gây rối trật tự khu vực này."
      ],
      "phat": "+ Vi phạm lần 1: Phạt bồi thường gấp 3 lần số tiền đã bảo kê.\n+ Vi phạm lần 2: Phạt bồi thường gấp 5 lần số tiền đã bảo kê.\n+ Vi phạm lần 3: Ban vĩnh viễn.\n+ Trường hợp Công an phát hiện và đi đến nơi có quyền còng đối tượng tại chỗ."
     }

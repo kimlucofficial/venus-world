@@ -35,13 +35,13 @@ var ONYX_LUAT = {
                 "Người lấy thành công phần thưởng từ hòm là người chiến thắng."
               ]
             },
-            "2. AIRDROP GANG",
+            "2. AIRDROP FAMILY",
             {
               "ds": [
-                "Dành riêng cho các Gang chính thức.",
-                "Thành viên phải mặc trang phục Gang đã đăng ký.",
-                "Các Gang được phép giao tranh để tranh quyền chiếm hòm.",
-                "Gang có thành viên lấy thành công phần thưởng là Gang chiến thắng."
+                "Dành riêng cho các Family chính thức.",
+                "Thành viên phải mặc trang phục Family đã đăng ký.",
+                "Các Family được phép giao tranh để tranh quyền chiếm hòm.",
+                "Family có thành viên lấy thành công phần thưởng là Family chiến thắng."
               ]
             }
           ]
@@ -59,10 +59,10 @@ var ONYX_LUAT = {
               ]
             }
           ],
-          "phat": "01 Sẹo Cá nhân hoặc 01 Warning Gang tùy trách nhiệm vi phạm."
+          "phat": "01 Sẹo Cá nhân hoặc 01 Warning Family tùy trách nhiệm vi phạm."
         }
       ],
-      "mo": "Áp dụng cho toàn bộ cư dân và Gang tham gia sự kiện Airdrop."
+      "mo": "Áp dụng cho toàn bộ cư dân và Family tham gia sự kiện Airdrop."
     },
     {
       "id": "pii-quy-dinh-tham-gia-airdrop",
@@ -134,7 +134,7 @@ var ONYX_LUAT = {
           "so": "07",
           "t": "Quyền tham gia",
           "n": [
-            "Airdrop Tự Do cho phép toàn bộ cư dân tham gia tranh đoạt, không phân biệt nghề nghiệp hoặc Gang.",
+            "Airdrop Tự Do cho phép toàn bộ cư dân tham gia tranh đoạt, không phân biệt nghề nghiệp hoặc Family.",
             "Mọi người chơi tham gia phải tuân thủ cùng một bộ quy định."
           ]
         },
@@ -170,41 +170,41 @@ var ONYX_LUAT = {
       ]
     },
     {
-      "id": "piv-luat-airdrop-gang",
-      "muc": "Luật Airdrop Gang",
-      "ten": "LUẬT AIRDROP GANG",
+      "id": "piv-luat-airdrop-family",
+      "muc": "Luật Airdrop Family",
+      "ten": "LUẬT AIRDROP FAMILY",
       "dieu": [
         {
           "so": "10",
-          "t": "Điều kiện tham gia Gang",
+          "t": "Điều kiện tham gia Family",
           "n": [
             {
               "ds": [
-                "Chỉ thành viên chính thức thuộc Gang được tham gia.",
-                "Bắt buộc mặc đúng trang phục Gang đã đăng ký.",
-                "Không được thuê, mượn hoặc sử dụng người ngoài Gang để hỗ trợ.",
-                "Không được giả mạo thành viên Gang khác.",
+                "Chỉ thành viên chính thức thuộc Family được tham gia.",
+                "Bắt buộc mặc đúng trang phục Family đã đăng ký.",
+                "Không được thuê, mượn hoặc sử dụng người ngoài Family để hỗ trợ.",
+                "Không được giả mạo thành viên Family khác.",
                 "Không được chia sẻ trang phục nhằm tăng quân số."
               ]
             }
           ],
-          "phat": "01 Warning Gang đối với Gang vi phạm."
+          "phat": "01 Warning Family đối với Family vi phạm."
         },
         {
           "so": "11",
-          "t": "Quy định giao tranh giữa các Gang",
+          "t": "Quy định giao tranh giữa các Family",
           "n": [
             {
               "ds": [
-                "Các Gang được phép giao tranh trong khu vực Airdrop.",
-                "Không áp dụng giới hạn chỉ 02 Gang như WAR hoặc công nhà.",
-                "Các Gang tham gia phải tuân thủ phạm vi giao tranh được công bố.",
+                "Các Family được phép giao tranh trong khu vực Airdrop.",
+                "Không áp dụng giới hạn chỉ 02 Family như WAR hoặc công nhà.",
+                "Các Family tham gia phải tuân thủ phạm vi giao tranh được công bố.",
                 "Không được lợi dụng sự kiện để tổ chức WAR ngoài phạm vi Airdrop.",
                 "Không được tấn công người không tham gia sự kiện ở bên ngoài khu vực."
               ]
             }
           ],
-          "phat": "01 Warning Gang."
+          "phat": "01 Warning Family."
         },
         {
           "so": "12",
@@ -213,25 +213,25 @@ var ONYX_LUAT = {
             "Nghiêm cấm:",
             {
               "ds": [
-                "Mượn thành viên Gang khác để tham gia.",
-                "Sử dụng người ngoài mặc trang phục Gang.",
+                "Mượn thành viên Family khác để tham gia.",
+                "Sử dụng người ngoài mặc trang phục Family.",
                 "Dùng tài khoản phụ để tăng quân số.",
                 "Cố tình giả danh thành viên nhằm qua mặt BQT."
               ]
             }
           ],
-          "phat": "01 Warning Gang; cá nhân liên quan có thể bị xử lý bổ sung nếu vi phạm luật thành phố."
+          "phat": "01 Warning Family; cá nhân liên quan có thể bị xử lý bổ sung nếu vi phạm luật thành phố."
         },
         {
           "so": "13",
-          "t": "Xác định Gang chiến thắng",
+          "t": "Xác định Family chiến thắng",
           "n": [
-            "Gang được công nhận chiến thắng khi một thành viên chính thức của Gang mở và nhận thành công phần thưởng từ hòm Airdrop.",
+            "Family được công nhận chiến thắng khi một thành viên chính thức của Family mở và nhận thành công phần thưởng từ hòm Airdrop.",
             {
               "ds": [
                 "Không tính theo tổng số mạng hạ gục.",
                 "Không tính theo số lượng thành viên còn sống.",
-                "Không tính theo Gang đầu tiên đến khu vực.",
+                "Không tính theo Family đầu tiên đến khu vực.",
                 "Kết quả cuối cùng dựa trên dữ liệu nhận thưởng của hệ thống."
               ]
             }
@@ -274,7 +274,7 @@ var ONYX_LUAT = {
               ]
             }
           ],
-          "phat": "Theo luật thành phố; Gang tổ chức hành vi vi phạm có thể nhận 01 Warning Gang."
+          "phat": "Theo luật thành phố; Family tổ chức hành vi vi phạm có thể nhận 01 Warning Family."
         },
         {
           "so": "16",
@@ -284,11 +284,11 @@ var ONYX_LUAT = {
               "ds": [
                 "Không được xúc phạm hoặc khiêu khích người thua bằng hành vi vượt giới hạn RP.",
                 "Không được tiếp tục giao tranh chỉ vì mâu thuẫn phát sinh từ Airdrop sau khi sự kiện đã kết thúc.",
-                "Không được sử dụng kết quả Airdrop làm lý do tự động tuyên chiến với Gang khác."
+                "Không được sử dụng kết quả Airdrop làm lý do tự động tuyên chiến với Family khác."
               ]
             }
           ],
-          "phat": "01 Sẹo Cá nhân hoặc 01 Warning Gang tùy hành vi."
+          "phat": "01 Sẹo Cá nhân hoặc 01 Warning Family tùy hành vi."
         }
       ]
     },
@@ -309,15 +309,15 @@ var ONYX_LUAT = {
                 "03 Sẹo: BAN vĩnh viễn."
               ]
             },
-            "WARNING GANG",
+            "WARNING FAMILY",
             {
               "ds": [
-                "Warning I – 01 điểm: Cảnh cáo Gang.",
+                "Warning I – 01 điểm: Cảnh cáo Family.",
                 "Warning II – 02 điểm: Đình chỉ WAR và công nhà 48 giờ.",
-                "Warning III – 03 điểm: Buộc giải thể Gang."
+                "Warning III – 03 điểm: Buộc giải thể Family."
               ]
             },
-            "Mỗi hành vi vi phạm thông thường được cộng 01 Sẹo Cá nhân hoặc 01 Warning Gang theo trách nhiệm tương ứng.",
+            "Mỗi hành vi vi phạm thông thường được cộng 01 Sẹo Cá nhân hoặc 01 Warning Family theo trách nhiệm tương ứng.",
             "Các hành vi gian lận nghiêm trọng có thể bị xử lý trực tiếp theo luật thành phố."
           ]
         },
