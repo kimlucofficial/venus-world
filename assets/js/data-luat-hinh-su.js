@@ -1,5 +1,5 @@
 /* ============================================================
-   LUẬT ONYX CITY — LUẬT HÌNH SỰ & DÂN SỰ (luat-hinh-su.html)
+   LUẬT ONYX COMMUNITY — LUẬT HÌNH SỰ & DÂN SỰ (luat-hinh-su.html)
    Mỗi chương: { id, ten, muc (tên ngắn ở mục lục), mo (bỏ được), dieu: [...] }
    Mỗi điều:   { so, t (tiêu đề khi chưa mở), n: [đoạn...], phat (bỏ được, xuống dòng bằng \n) }
    Sửa nội dung ở đây, trang tự dựng mục lục, số liệu và ô tìm kiếm.

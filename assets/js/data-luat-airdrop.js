@@ -340,7 +340,7 @@ var ONYX_LUAT = {
           "so": "19",
           "t": "Hiệu lực thi hành",
           "n": [
-            "Bộ luật áp dụng cho toàn bộ sự kiện Airdrop thuộc ONYX CITY – PVP ROLEPLAY 2026.",
+            "Bộ luật áp dụng cho toàn bộ sự kiện Airdrop thuộc ONYX COMMUNITY – PVP ROLEPLAY 2026.",
             "Các quy định riêng của từng đợt Airdrop phải được thông báo trước khi sự kiện bắt đầu.",
             "Trường hợp phát sinh ngoài quy định, BQT sẽ xem xét dựa trên luật thành phố, tính công bằng và diễn biến thực tế."
           ]

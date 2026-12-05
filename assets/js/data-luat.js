@@ -1,5 +1,5 @@
 /* ============================================================
-   LUẬT ONYX CITY — LUẬT ROLEPLAY CƠ BẢN (luat.html)
+   LUẬT ONYX COMMUNITY — LUẬT ROLEPLAY CƠ BẢN (luat.html)
    Mỗi chương: { id, ten, muc (tên ngắn ở mục lục), mo (bỏ được), dieu: [...] }
    Mỗi điều:   { so, t (tiêu đề khi chưa mở), n: [đoạn...], phat (bỏ được, xuống dòng bằng \n) }
    Sửa nội dung ở đây, trang tự dựng mục lục, số liệu và ô tìm kiếm.
@@ -447,9 +447,9 @@ var ONYX_LUAT = {
    "dieu": [
     {
      "so": "18.1",
-     "t": "Bạn không được phép quảng cáo máy chủ khác tại Onyx City",
+     "t": "Bạn không được phép quảng cáo máy chủ khác tại Onyx Community",
      "n": [
-      "Bạn không được phép quảng cáo máy chủ khác tại Onyx City"
+      "Bạn không được phép quảng cáo máy chủ khác tại Onyx Community"
      ],
      "phat": "Hình phạt: Ban vĩnh viễn"
     },

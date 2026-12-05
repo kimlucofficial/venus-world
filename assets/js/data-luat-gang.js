@@ -613,7 +613,7 @@ var ONYX_LUAT = {
           "so": "32",
           "t": "Hiệu lực bộ luật",
           "n": [
-            "Bộ luật ONYX GANG RULES 2026 áp dụng đối với toàn bộ Gang thuộc ONYX CITY – PVP ROLEPLAY.",
+            "Bộ luật ONYX GANG RULES 2026 áp dụng đối với toàn bộ Gang thuộc ONYX COMMUNITY – PVP ROLEPLAY.",
             "Những tình huống chưa được quy định cụ thể sẽ do BQT xem xét dựa trên luật thành phố, nguyên tắc RP và bằng chứng thực tế.",
             "Mọi thay đổi, bổ sung hoặc điều chỉnh phải được thông báo qua kênh chính thức của thành phố."
           ]

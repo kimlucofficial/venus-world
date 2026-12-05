@@ -1,5 +1,5 @@
 /* ============================================================
-   ONYX CITY — SCRIPT TRANG LUẬT (dùng chung cho 5 bộ luật)
+   ONYX COMMUNITY — SCRIPT TRANG LUẬT (dùng chung cho 5 bộ luật)
    Đọc dữ liệu từ window.ONYX_LUAT (file data-luat-*.js của từng trang).
    Không cần sửa file này.
    ============================================================ */

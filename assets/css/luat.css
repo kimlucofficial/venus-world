@@ -1,5 +1,5 @@
 /* ============================================================
-   ONYX CITY — GIAO DIỆN TRANG LUẬT (dùng chung cho 5 bộ luật)
+   ONYX COMMUNITY — GIAO DIỆN TRANG LUẬT (dùng chung cho 5 bộ luật)
    ============================================================ */
 :root{--stick:0px}
 .lhead{position:relative;min-height:560px;overflow:hidden;display:flex;flex-direction:column}

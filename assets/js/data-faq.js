@@ -3,7 +3,7 @@
    Mỗi dòng: ['Câu hỏi', 'Câu trả lời']
    ============================================================ */
 var ONYX_FAQ = [
-  ['Server có dùng súng không?','Không. Onyx City là server cận chiến — mọi giao tranh giữa các gia tộc, gang đều bằng vũ khí cận chiến.'],
+  ['Server có dùng súng không?','Không. Onyx Community là server cận chiến — mọi giao tranh giữa các gia tộc, gang đều bằng vũ khí cận chiến.'],
   ['Server có cần whitelist không?','Có, nhưng thủ tục rất nhanh. Bạn vào Discord điền đơn, đọc luật và nhận role người chơi.'],
   ['Mình cần mua GTA V bản quyền không?','Có. FiveM yêu cầu bản GTA V hợp lệ trên PC (Steam, Rockstar hoặc Epic). Bản lậu sẽ không kết nối được.'],
   ['Máy yếu có chơi được không?','Được. Nếu giật, bạn có thể hạ setting và tắt bớt mod đồ hoạ.'],

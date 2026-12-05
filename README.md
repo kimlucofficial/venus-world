@@ -1,6 +1,6 @@
-# Onyx City — Website
+# Onyx Community — Website
 
-Website tĩnh, chuyển từ web Venus World cũ sang Onyx City. Không cần build, không cần Node, không framework.
+Website tĩnh, chuyển từ web Venus World cũ sang Onyx Community. Không cần build, không cần Node, không framework.
 
 ```
 onyx-city/

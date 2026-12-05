@@ -1,5 +1,5 @@
 /* ============================================================
-   ONYX CITY — SCRIPT DÙNG CHUNG CHO MỌI TRANG
+   ONYX COMMUNITY — SCRIPT DÙNG CHUNG CHO MỌI TRANG
    Không cần sửa file này. Đổi Discord / IP / ngày mở ở config.js.
    ============================================================ */
 (function(){

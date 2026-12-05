@@ -1,5 +1,5 @@
 /* ============================================================
-   ONYX CITY — CẤU HÌNH CHUNG
+   ONYX COMMUNITY — CẤU HÌNH CHUNG
    Sửa 3 dòng dưới đây là đổi cho TOÀN BỘ các trang.
    - discord : link mời Discord
    - ip      : lệnh kết nối FiveM (người chơi dán vào F8)

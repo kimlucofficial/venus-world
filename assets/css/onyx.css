@@ -1,5 +1,5 @@
 /* ============================================================
-   ONYX CITY — GIAO DIỆN DÙNG CHUNG
+   ONYX COMMUNITY — GIAO DIỆN DÙNG CHUNG
    Màu chính: biến --red. Font: Anton (tiêu đề), Be Vietnam Pro (nội dung), Sriracha (chữ viết tay).
    ============================================================ */
 :root{
@@ -94,7 +94,7 @@ mark{background:rgba(227,18,27,.35);color:#fff;padding:0 2px}
 
 /* ---- chân trang ---- */
 .foot{border-top:1px solid var(--line);overflow:hidden}
-.foot .big{font-family:var(--fh);font-size:clamp(110px,22vw,340px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:2px rgba(227,18,27,.35);margin-top:40px;white-space:nowrap}
+.foot .big{font-family:var(--fh);font-size:clamp(64px,13vw,210px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:2px rgba(227,18,27,.35);margin-top:40px;white-space:nowrap}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center;padding-top:30px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
 .foot img{height:46px;width:auto}
 
