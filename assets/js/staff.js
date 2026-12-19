@@ -1407,6 +1407,7 @@
     g.prizes.forEach(function(p){ var r = +p.rate || 0; sum += r; ev += r / 100 * (+p.value || 0); if (r > 0 && (!rare || r < +rare.rate)) rare = p; });
     var rtp = price ? ev / price : 0;
     if (!g.prizes.length || !price){ st = 'na'; label = 'Chưa đủ số liệu'; fix.push('Nhập giá mở và giải thưởng để tính.'); return { sum: sum, ev: ev, rtp: rtp, rare: rare, st: st, label: label, why: why, fix: fix }; }
+    if (!(ev > 0) && Math.abs(sum - 100) <= .01){ st = 'na'; label = 'Tỉ lệ đúng · chưa nhập giá trị giải'; if (rare) why.push('Món hiếm nhất "' + esc(rare.name) + '" (' + num(+rare.rate) + '%): trung bình mở <b>' + num(Math.round(100 / +rare.rate)) + ' lần</b> mới ra.'); fix.push('Nhập giá trị từng giải (quy ra $) để tính % trả lại.'); return { sum: sum, ev: ev, rtp: rtp, rare: rare, st: st, label: label, why: why, fix: fix }; }
     if (Math.abs(sum - 100) > .01){ st = 'warn'; label = 'Tỉ lệ sai'; why.push('Tổng tỉ lệ đang là <b>' + num(sum) + '%</b>, phải đúng 100%.'); fix.push((sum > 100 ? 'Giảm' : 'Tăng') + ' tổng tỉ lệ ' + num(Math.abs(100 - sum)) + '% (thường chỉnh ở giải phổ biến nhất).'); }
     why.push('Mỗi lần mở trả lại trung bình <b>' + fmtU(ev, g) + '</b> trên giá ' + fmtU(price, g) + ' → người chơi nhận lại <b>' + Math.round(rtp * 100) + '%</b>.');
     if (rare) why.push('Món hiếm nhất "' + esc(rare.name) + '" (' + num(+rare.rate) + '%): trung bình mở <b>' + num(Math.round(100 / +rare.rate)) + ' lần</b>, tốn khoảng <b>' + fmtU(price * 100 / +rare.rate, g) + '</b> mới ra.');
@@ -1700,7 +1701,7 @@
   }
   /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
   function applySeed(){
-    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
+    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
     if (!list.length) return Promise.resolve();
     busy = true;
     var chain = Promise.resolve();
@@ -1728,6 +1729,18 @@
           var bn = c.benches.filter(function(x){ return x.id === r.bench; })[0]; if (!bn) return;
           if (!bn.items.some(function(x){ return x.id === r.item.id; })) bn.items.push(stamp(r.item));
         });
+      }).then(function(){ if (!S.benchRebuild && !S.matSet) return;
+        /* thay công thức vũ khí cũ chưa ai sửa bằng bản mới; công thức team tự thêm / đã sửa thì giữ */
+        return save('crafting', function(c){
+          var B = S.benchRebuild || { drop: {}, recipes: [] };
+          benches().forEach(function(b){ b.items = b.items.filter(function(it){ var o = B.drop[it.id]; return !(o && fpIngs(it.ingredients) === fpIngs(o)); }); });
+          B.recipes.forEach(function(x){ var b = benches().filter(function(y){ return y.id === x.bench; })[0]; if (b && !b.items.some(function(it){ return it.id === x.item.id; })) b.items.push(stamp(x.item)); });
+          Object.keys(S.matSet || {}).forEach(function(code){ mats().forEach(function(m){ if (m.code === code) Object.assign(m, S.matSet[code]); }); });
+        });
+      }).then(function(){ if (!S.gachaSet) return;
+        return save('events', function(){ EV().gachas.forEach(function(g){ var x = S.gachaSet[g.id]; if (x && x.prizes && JSON.stringify(g.prizes.map(function(p){ return p.name; })) === JSON.stringify(x.old)) g.prizes = clone(x.prizes); }); });
+      }).then(function(){ if (!S.kgAdd) return;
+        return save('trade', function(){ var K = KGD(); S.kgAdd.forEach(function(x){ if (!K.items.some(function(y){ return fold(y.name) === fold(x.name); })) K.items.push(clone(x)); }); });
       }).then(function(){ if (!S.recipeSet) return;
         /* chỉ thay nguyên liệu của công thức chưa ai sửa (còn y như bản nạp trước) */
         return save('crafting', function(){ benches().forEach(function(b){ b.items.forEach(function(it){ var x = S.recipeSet[it.id]; if (x && fpIngs(it.ingredients) === fpIngs(x.old)) it.ingredients = clone(x.ings); }); }); });
@@ -1760,10 +1773,10 @@
         .then(function(){
           var parts = [];
           if ((S.mats || []).length) parts.push(S.mats.length + ' nguyên liệu');
-          if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức');
+          if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức'); if (S.benchRebuild) parts.push(S.benchRebuild.recipes.length + ' công thức mới');
           if ((S.trade || []).length) parts.push(S.trade.length + ' nguồn tiền'); if (S.tradeSet) parts.push('cân bằng ' + Object.keys(S.tradeSet).length + ' nguồn tiền, ' + (S.sinkSet || []).length + ' khoản thu hồi, cân nặng + cốp xe, ' + Object.keys(S.recipeSet || {}).length + ' công thức dùng nguyên liệu thô'); if ((S.gachas || []).length) parts.push(S.gachas.length + ' lootbox');
           if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc');
-          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
+          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
         })
         .then(function(){ say('Đã nạp dữ liệu mới lên dashboard'); });
     });
