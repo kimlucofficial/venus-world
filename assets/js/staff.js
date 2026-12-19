@@ -232,7 +232,7 @@
 
   /* ================= THÔNG BÁO ================= */
   var noteForm = $('#noteForm');
-  noteForm.addEventListener('submit', function(e){
+  if (noteForm) noteForm.addEventListener('submit', function(e){
     e.preventDefault();
     var text = noteForm.text.value.trim();
     if (!text) return;
@@ -240,7 +240,7 @@
     noteForm.text.value = '';
   });
   function renderNotes(){
-    var box = $('#notes'), a = DB.notes.slice().sort(function(x, y){ return (y.pin - x.pin) || (y.at - x.at); });
+    var box = $('#notes'); if (!box) return; var a = DB.notes.slice().sort(function(x, y){ return (y.pin - x.pin) || (y.at - x.at); });
     if (!a.length){ box.innerHTML = '<p class="sp-empty">Chưa có thông báo nào</p>'; return; }
     box.innerHTML = a.map(function(n){
       return '<div class="sp-note' + (n.pin ? ' pin' : '') + '" data-id="' + esc(n.id) + '"><p>' + esc(n.text) + '</p>'
@@ -249,7 +249,7 @@
         + '<button class="sp-ic del" data-act="del" title="Xoá" aria-label="Xoá">×</button></div></div>';
     }).join('');
   }
-  $('#notes').addEventListener('click', function(e){
+  if ($('#notes')) $('#notes').addEventListener('click', function(e){
     var b = e.target.closest('[data-act]'); if (!b) return;
     var id = b.closest('.sp-note').getAttribute('data-id'), act = b.getAttribute('data-act');
     if (act === 'del' && !confirm('Xoá thông báo này?')) return;
@@ -264,26 +264,41 @@
   var taskForm = $('#taskForm');
   taskForm.addEventListener('submit', function(e){
     e.preventDefault();
-    var title = taskForm.title.value.trim(), who = taskForm.who.value.trim();
+    var title = taskForm.title.value.trim(), who = taskForm.who.value.trim(), area = taskForm.area.value, pri = taskForm.pri.value;
     if (!title) return;
-    mutate('tasks', function(a){ a.push({ id: uid(), title: title, who: who, s: 'todo', at: Date.now(), by: ME }); }, 'thêm việc "' + short(title) + '"' + (who ? ' cho ' + who : ''));
+    mutate('tasks', function(a){ a.push({ id: uid(), title: title, who: who, area: area, pri: pri, s: 'todo', at: Date.now(), by: ME }); }, 'thêm việc "' + short(title) + '"' + (who ? ' cho ' + who : ''));
     taskForm.reset();
   });
+  var tkWho = '';
+  var PRI = { hi: ['Gấp', '#ff3d5a'], mid: ['Bình thường', '#8fa3b8'], lo: ['Thong thả', '#4fd1c5'] };
+  var ago = function(ts){ var m = Math.round((Date.now() - (ts || 0)) / 60000); return m < 60 ? Math.max(1, m) + ' phút' : m < 1440 ? Math.round(m / 60) + ' giờ' : Math.round(m / 1440) + ' ngày'; };
   function renderTasks(){
+    var all = DB.tasks, people = {};
+    all.forEach(function(t){ if (t.s !== 'done' && t.who) people[t.who] = (people[t.who] || 0) + 1; });
+    var open = all.filter(function(t){ return t.s !== 'done'; }).length;
+    $('#tkFilter').innerHTML = '<button type="button" data-who=""' + (tkWho === '' ? ' class="on"' : '') + '>Tất cả <i>' + open + '</i></button>'
+      + (ME ? '<button type="button" data-who="' + esc(ME) + '"' + (tkWho === ME ? ' class="on"' : '') + '>Của tôi <i>' + (people[ME] || 0) + '</i></button>' : '')
+      + Object.keys(people).filter(function(p){ return p !== ME; }).sort().map(function(p){ return '<button type="button" data-who="' + esc(p) + '"' + (tkWho === p ? ' class="on"' : '') + ' style="--cc:' + ccOf(p) + '"><span class="av">' + esc(p.charAt(0).toUpperCase()) + '</span>' + esc(p) + ' <i>' + people[p] + '</i></button>'; }).join('');
     ORDER.forEach(function(s, si){
-      var col = $('.sp-col[data-s="' + s + '"]'), list = DB.tasks.filter(function(t){ return t.s === s; });
+      var col = $('.sp-col[data-s="' + s + '"]');
+      var list = all.filter(function(t){ return t.s === s && (!tkWho || t.who === tkWho); })
+        .sort(function(x, y){ var o = { hi: 0, mid: 1, lo: 2 }; return s === 'done' ? (y.at || 0) - (x.at || 0) : ((o[x.pri || 'mid'] - o[y.pri || 'mid']) || (x.at || 0) - (y.at || 0)); });
       $('h3 i', col).textContent = list.length;
       $('.sp-tasks', col).innerHTML = list.length ? list.map(function(t){
-        return '<div class="sp-task" data-id="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>'
-          + (t.who ? '<small>Phụ trách: ' + esc(t.who) + '</small>' : '')
-          + (t.by ? '<div class="by">' + (t.upBy ? esc(t.upBy) + ' cập nhật' : esc(t.by) + ' tạo') + '</div>' : '')
-          + '<div class="acts">'
+        var p = PRI[t.pri || 'mid'], area = t.area || 'Khác';
+        return '<div class="sp-task tk" data-id="' + esc(t.id) + '" style="--pc:' + p[1] + '">'
+          + '<div class="tk-top"><span class="tag" style="--cc:' + ccOf(area) + '">' + esc(area) + '</span>' + (t.pri === 'hi' && s !== 'done' ? '<span class="tk-pri">Gấp</span>' : '') + '</div>'
+          + '<b>' + esc(t.title) + '</b>'
+          + '<div class="tk-foot">' + (t.who ? '<span class="av" style="--cc:' + ccOf(t.who) + '">' + esc(t.who.charAt(0).toUpperCase()) + '</span><span class="tk-who">' + esc(t.who) + '</span>' : '<span class="tk-who mute">Chưa ai nhận</span>')
+          + '<time title="' + (t.by ? esc(t.by) + ' tạo · ' : '') + fmtDate(t.at) + '">' + ago(t.at) + '</time>'
+          + '<span class="acts">'
           + (si > 0 ? '<button class="sp-ic" data-act="prev" title="Lùi lại" aria-label="Lùi lại">←</button>' : '')
-          + (si < 2 ? '<button class="sp-ic" data-act="next" title="Chuyển tiếp" aria-label="Chuyển tiếp">→</button>' : '')
-          + '<button class="sp-ic del" data-act="del" title="Xoá" aria-label="Xoá">×</button></div></div>';
-      }).join('') : '<p class="sp-empty" style="padding:4px 2px">Trống</p>';
+          + (si < 2 ? '<button class="sp-ic" data-act="next" title="' + (si ? 'Xong' : 'Bắt đầu làm') + '" aria-label="Chuyển tiếp">→</button>' : '')
+          + '<button class="sp-ic del" data-act="del" title="Xoá" aria-label="Xoá">×</button></span></div></div>';
+      }).join('') : '<p class="tk-empty">' + (s === 'doing' ? 'Chưa ai đang làm gì' : s === 'done' ? 'Chưa xong việc nào' : 'Hết việc rồi') + '</p>';
     });
   }
+  $('#tkFilter').addEventListener('click', function(e){ var b = e.target.closest('[data-who]'); if (!b) return; tkWho = b.getAttribute('data-who'); renderTasks(); });
   $('#board').addEventListener('click', function(e){
     var b = e.target.closest('[data-act]'); if (!b) return;
     var id = b.closest('.sp-task').getAttribute('data-id'), act = b.getAttribute('data-act');
@@ -294,13 +309,13 @@
     mutate('tasks', function(a){
       for (var i = 0; i < a.length; i++) if (a[i].id === id){
         if (act === 'del') a.splice(i, 1);
-        else { a[i].s = to; a[i].upBy = ME; }
+        else { a[i].s = to; a[i].upBy = ME; a[i].at = Date.now(); }
         break;
       }
     }, act === 'del' ? 'xoá việc "' + short(t.title) + '"' : 'chuyển "' + short(t.title) + '" sang ' + LBL[to]);
   });
 
-  $('#lawForm').addEventListener('submit', function(e){
+  if ($('#lawForm')) $('#lawForm').addEventListener('submit', function(e){
     e.preventDefault();
     var q = this.q.value.trim();
     window.open('/luat/' + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank', 'noopener');
@@ -357,6 +372,15 @@
     return out;
   }
   /* mô tả nguồn của 1 nguyên liệu: { label, text, miss } */
+  /* màu nhận diện từng nhóm lớn (chế tạo, sự kiện, donate, độ hiếm) */
+  var CC = { vukhi: '#ff6b4a', balo: '#e8b04a', linhtinh: '#8fa3b8', gacha: '#ff7ad9', do: '#f5d76e', pvp: '#5aa9ff',
+    airdrop: '#e8b04a', cuopco: '#ff6b4a', audition: '#ff7ad9', chiemdong: '#ff3d5a', battlepass: '#f5d76e', diemdanh: '#4fd1c5', lootbox: '#b47cff',
+    'Xe ô tô': '#5aa9ff', 'Xe máy': '#4fd1c5', 'Xe': '#5aa9ff', 'Món độc quyền': '#ff7ad9', 'Trang phục': '#ff7ad9', 'Trang phục gang': '#e8b04a', 'Nhà gang': '#f08a5d', 'Quy định': '#8fa3b8', 'Coin': '#f5d76e', 'Battle pass / VIP': '#f5d76e', 'Khác': '#8fa3b8', 'Chế tạo': '#ff6b4a', 'Thương mại': '#3fd49b', 'Sự kiện': '#f5d76e', 'Nhiệm vụ': '#5aa9ff', 'Donate': '#ff7ad9', 'Server / code': '#b47cff',
+    donate: '#ff7ad9', nl: '#4fd1c5', xe: '#5aa9ff', skin: '#ff7ad9' };
+  var PAL = ['#ff6b4a', '#e8b04a', '#4fd1c5', '#5aa9ff', '#ff7ad9', '#f5d76e', '#9be15d', '#f08a5d'];
+  function ccOf(k){ if (CC[k]) return CC[k]; var h = 0; String(k || '').split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return PAL[h % PAL.length]; }
+  /* độ hiếm theo tỉ lệ ra: thường / hiếm / cực hiếm / huyền thoại */
+  function rarity(rate){ rate = +rate || 0; return rate >= 30 ? ['Thường', '#9aa3ad'] : rate >= 10 ? ['Hiếm', '#5aa9ff'] : rate >= 3 ? ['Cực hiếm', '#b47cff'] : ['Huyền thoại', '#f5b942']; }
   /* màu nghề sạch / nghề bẩn */
   function kindCls(name){
     var m = matByCode(baseName(name)); if (m && (m.cat === 'sach' || m.cat === 'ban')) return ' k-' + m.cat;
@@ -376,7 +400,7 @@
     if (!findBench(curBench)) curBench = list[0] ? list[0].id : null;
     $('#benches').innerHTML = cats().map(function(c){
       var mine = list.filter(function(b){ return b.cat === c.id; });
-      return '<div class="sp-cat" data-cat="' + esc(c.id) + '">'
+      return '<div class="sp-cat cc" data-cat="' + esc(c.id) + '" style="--cc:' + ccOf(c.id) + '">'
         + '<div class="sp-cat-h"><span>' + esc(c.ten) + '</span>'
         + '<button class="sp-ic" data-act="addb" title="Thêm bàn vào ' + esc(c.ten) + '" aria-label="Thêm bàn">+</button>'
         + '<button class="sp-ic" data-act="renc" title="Đổi tên nhóm" aria-label="Đổi tên nhóm">✎</button>'
@@ -608,7 +632,8 @@
   var segBtns = $$('#tab-craft .sp-seg button[data-view]');
   function showView(v){
     segBtns.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === v); });
-    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map';
+    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map'; $('#viewPvp').hidden = v !== 'pvp';
+    if (v === 'pvp' && DB.events) renderPvp();
     try { sessionStorage.setItem('onyx-staff-view', v); } catch(e){}
     if (v === 'map' && DB.crafting) renderMap();
   }
@@ -762,7 +787,7 @@
       nodes.innerHTML = placed.map(function(n){
         mx = Math.max(mx, n.x + n.w); my = Math.max(my, n.y + n.h);
         var hit = q && fold(n.find || n.title).indexOf(q) > -1;
-        return '<div class="mm-n mm-' + n.type + (n.cls || '') + (n.lf ? ' lf' : '') + (hit ? ' hit' : '') + '" data-k="' + esc(n.key) + '" style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + n.w + 'px;height:' + n.h + 'px">'
+        return '<div class="mm-n mm-' + n.type + (n.cls || '') + (n.lf ? ' lf' : '') + (hit ? ' hit' : '') + (n.cc ? ' cc' : '') + '" data-k="' + esc(n.key) + '" style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + n.w + 'px;height:' + n.h + 'px' + (n.cc ? ';--cc:' + n.cc : '') + '">'
           + '<div class="t"><b>' + esc(n.title) + '</b>' + (n.sub ? '<small>' + esc(n.sub) + '</small>' : '') + '</div>'
           + (n.q ? '<span class="q">' + esc(n.q) + '</span>' : '')
           + (n.edit ? '<button type="button" class="add" data-a="edit" title="Đổi tên / xoá">✎</button>' : '')
@@ -849,10 +874,10 @@
               find: it.label + ' ' + it.name };
           });
           if (!rn.length) rn = [{ key: 'b:' + b.id + '>none', type: 'empty', title: 'Chưa có công thức — bấm để thêm', bench: b.id, act: 'addr', kids: [] }];
-          return { key: 'b:' + b.id, type: 'bench', id: b.id, title: b.ten, sub: b.items.length + ' công thức', add: 'addr', edit: 1, kids: rn, find: b.ten };
+          return { key: 'b:' + b.id, type: 'bench', id: b.id, cc: ccOf(b.cat), title: b.ten, sub: b.items.length + ' công thức', add: 'addr', edit: 1, kids: rn, find: b.ten };
         });
         if (!bn.length) bn = [{ key: 'c:' + c.id + '>none', type: 'empty', title: 'Chưa có bàn — bấm để thêm', cat: c.id, act: 'addb', kids: [] }];
-        return { key: 'c:' + c.id, type: 'cat', id: c.id, title: c.ten, sub: n + ' công thức', add: 'addb', edit: 1, fold: 1, kids: bn, find: c.ten };
+        return { key: 'c:' + c.id, type: 'cat', id: c.id, cc: ccOf(c.id), title: c.ten, sub: n + ' công thức', add: 'addb', edit: 1, fold: 1, kids: bn, find: c.ten };
       });
       return { key: 'root', type: 'root', title: 'Chế tạo', sub: total + ' công thức · ' + mats().length + ' nguyên liệu', kids: [
         { key: 'g:congthuc', type: 'group', title: 'Công thức', sub: cats().length + ' nhóm · ' + total + ' công thức', add: 'addc', fold: 1, kids: catN, find: 'cong thuc' },
@@ -1380,27 +1405,33 @@
   $('#trAdd').addEventListener('click', function(){ if (trKind === 'sink') openSk(null); else openTr(null); });
 
   /* ================= SỰ KIỆN: GACHA + DONATE ================= */
-  var evKind = 'airdrop';
+  var evKind = 'battlepass', pvpKind = 'chiemdong', PVPT = ['chiemdong', 'airdrop', 'cuopco', 'audition'];
   function EV(){ var e = DB.events || (DB.events = clone(DEFAULTS.events)); e.gachas = e.gachas || []; e.packs = e.packs || []; if (!e.acts) e.acts = clone(DEFAULTS.events.acts); return e; }
-  var ACT_NAME = { airdrop: 'Airdrop', cuopco: 'Cướp cờ', audition: 'Audition' };
-  var GA_NAME = { donate: 'Đồ donate', nl: 'Nguyên liệu', xe: 'Xe' };
+  var ACT_NAME = { airdrop: 'Airdrop', cuopco: 'Cướp cờ', audition: 'Audition', chiemdong: 'Chiếm đóng', battlepass: 'Battle pass', diemdanh: 'Điểm danh tháng' };
+  var GA_NAME = { donate: 'Đồ donate', skin: 'Skin / trang trí', nl: 'Nguyên liệu', xe: 'Xe' };
   function actAn(a){
     var base = +((DB.trade && DB.trade.cfg && DB.trade.cfg.base) || 15000), total = 0, noVal = !a.rewards.length, why = [], fix = [];
     a.rewards.forEach(function(r){ total += (+r.qty || 0) * (+r.value || 0); if (!(+r.value > 0)) noVal = true; });
     var win = Math.max(1, +a.winners || 1), per = total / win, hrs = per / base, day = total * (+a.perDay || 0), st, label;
-    if (total <= 0){ st = 'na'; label = 'Chưa nhập giá trị'; fix.push('Nhập giá trị quy ra $ cho từng phần thưởng (giá bán chợ hoặc giá trị ước tính).'); return { total: total, per: per, hrs: hrs, day: day, st: st, label: label, why: why, fix: fix }; }
-    if (hrs > 6){ st = 'bad'; label = 'Quá cao'; } else if (hrs > 3){ st = 'warn'; label = 'Cao'; } else if (hrs >= .5){ st = 'ok'; label = 'Ổn'; } else { st = 'low'; label = 'Thấp'; }
+    var days = +a.perDay > 0 && +a.perDay < 1 ? 1 / +a.perDay : 1, hd = hrs / days, cash = 0;
+    a.rewards.forEach(function(r){ if (/tiền|\$|quỹ/i.test(r.name)) cash += (+r.qty || 0) * (+r.value || 0); });
+    var cashPct = total > 0 ? Math.round(cash / total * 100) : null;
+    if (total <= 0){ st = 'na'; label = 'Chưa nhập giá trị'; fix.push('Nhập giá trị quy ra $ cho từng phần thưởng (giá bán chợ hoặc giá trị ước tính).'); return { total: total, per: per, hrs: hrs, day: day, days: days, st: st, label: label, why: why, fix: fix }; }
+    if (hd > 6){ st = 'bad'; label = 'Quá cao'; } else if (hd > 3){ st = 'warn'; label = 'Cao'; } else if (hd >= .5){ st = 'ok'; label = 'Ổn'; } else { st = 'low'; label = 'Thấp'; }
     why.push('Mỗi lần trao tổng <b>' + money(total) + '</b>' + (win > 1 ? ', chia ' + win + ' người → mỗi người <b>' + money(per) + '</b>' : '') + '.');
     why.push('Bằng khoảng <b>' + (Math.round(hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ</b> làm nghề sạch ở mức chuẩn ' + money(base) + '/giờ.');
-    if (+a.perDay) why.push('Mở ' + num(+a.perDay) + ' lần/ngày → mỗi ngày đưa ra khoảng <b>' + money(day) + '</b> giá trị.');
+    if (days > 1) why.push('Trao ' + Math.round(days) + ' ngày một lần → tính ra <b>' + (Math.round(hd * 10) / 10).toLocaleString('vi-VN') + ' giờ làm nghề / ngày</b> (mức hợp lý 0,5–3).');
+    else if (+a.perDay) why.push('Mở ' + num(+a.perDay) + ' lần/ngày → mỗi ngày đưa ra khoảng <b>' + money(day) + '</b> giá trị.');
+    if (cashPct != null) why.push('Tiền mặt chiếm <b>' + cashPct + '%</b> giá trị thưởng' + (cashPct > 30 ? ' — cao: tiền vào thẳng túi, không quay về server.' : '. Phần còn lại là rương / đá / bộ phận → người chơi phải trả phí chế tạo, tiền quay về server.'));
     if (+a.players && +a.winners) why.push('Tỉ lệ thắng ~' + Math.round(Math.min(1, win / +a.players) * 100) + '% (' + win + '/' + a.players + ' người).');
     if (noVal) why.push('Có phần thưởng chưa nhập giá trị — kết quả đang thấp hơn thực tế.');
-    if (st === 'bad' || st === 'warn'){ fix.push('Giảm phần thưởng khoảng ' + Math.round((1 - 3 / hrs) * 100) + '% để về mức ~3 giờ làm nghề.'); fix.push('Hoặc đổi một phần thưởng thành nguyên liệu Chế tạo / hòm lootbox thay vì đồ bán được tiền ngay.'); fix.push('Hoặc giảm số lần mở mỗi ngày.'); }
+    if (cashPct > 30) fix.push('Đổi bớt tiền mặt thành rương / đá / bộ phận vũ khí để giữ vòng tuần hoàn.');
+    if (st === 'bad' || st === 'warn'){ fix.push('Giảm phần thưởng khoảng ' + Math.round((1 - 3 / hd) * 100) + '% để về mức ~3 giờ làm nghề / ngày.'); fix.push('Hoặc đổi một phần thưởng thành nguyên liệu Chế tạo / hòm lootbox thay vì đồ bán được tiền ngay.'); fix.push('Hoặc giảm số lần mở mỗi ngày.'); }
     else if (st === 'low'){ fix.push('Thưởng chưa tới 30 phút làm nghề — người chơi ít lý do tham gia. Tăng phần thưởng hoặc thêm món hiếm.'); }
     else fix.push('Giữ nguyên. Sự kiện có rủi ro / cạnh tranh nên thưởng 0,5–3 giờ làm nghề là hợp lý.');
-    return { total: total, per: per, hrs: hrs, day: day, st: st, label: label, why: why, fix: fix };
+    return { total: total, per: per, hrs: hrs, day: day, days: days, cashPct: cashPct, st: st, label: label, why: why, fix: fix };
   }
-  var unit = function(g){ return g.cur === 'tien' ? '$' : (g.cur === 'coin' ? ' coin' : ' vé'); };
+  var unit = function(g){ return g.cur === 'tien' ? '$' : (g.cur === 'coin' ? ' Onyx Coins' : ' vé'); };
   var fmtU = function(n, g){ return (Math.round((n || 0) * 100) / 100).toLocaleString('vi-VN') + unit(g); };
   function gachaAn(g){
     var sum = 0, ev = 0, rare = null, price = +g.price || 0, why = [], fix = [], st = 'ok', label = 'Ổn';
@@ -1427,36 +1458,48 @@
   var IMPACT = { cos: ['Chỉ ngoại hình', 'ok'], light: ['Lợi thế nhẹ', 'warn'], strong: ['Pay-to-win', 'bad'] };
   function renderEvents(){
     if (!DB.events) return;
-    var E = EV(), cnt = { airdrop: 0, cuopco: 0, audition: 0, lootbox: E.gachas.length };
+    var E = EV(), cnt = { battlepass: 0, diemdanh: 0, lootbox: E.gachas.length };
     E.acts.forEach(function(a){ cnt[a.type] = (cnt[a.type] || 0) + 1; });
-    $$('#evSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === evKind); $('i', b).textContent = cnt[k] || 0; });
+    $$('#evSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === evKind); b.style.setProperty('--cc', ccOf(k)); $('i', b).textContent = cnt[k] || 0; });
     /* donate (tab riêng) */
     $('#dnList').innerHTML = E.packs.length ? '<table><thead><tr><th>Gói</th><th>Loại</th><th class="n">Giá</th><th>Nội dung</th><th>Ảnh hưởng</th></tr></thead><tbody>' + E.packs.map(function(p){
       var im = IMPACT[p.impact] || IMPACT.cos;
-      return '<tr class="row" data-pk="' + esc(p.id) + '"><td><b>' + esc(p.ten) + '</b>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</td><td>' + esc(p.kind || '') + '</td><td class="n">' + (+p.price ? (+p.price).toLocaleString('vi-VN') + 'đ' : '<span class="chip na">Nhập giá</span>') + '</td>'
+      return '<tr class="row cc" style="--cc:' + ccOf(p.kind) + '" data-pk="' + esc(p.id) + '"><td><b>' + esc(p.ten) + '</b>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</td><td><span class="tag" style="--cc:' + ccOf(p.kind) + '">' + esc(p.kind || '') + '</span></td><td class="n">' + (+p.price ? (+p.price).toLocaleString('vi-VN') + 'đ' : (p.kind === 'Quy định' ? '—' : /miễn phí/i.test(p.content || '') ? '<span class="chip ok">Miễn phí</span>' : '<span class="chip na">Nhập giá</span>')) + '</td>'
         + '<td><small style="white-space:pre-wrap">' + esc(p.content || '') + '</small></td><td><span class="chip ' + im[1] + '">' + im[0] + '</span>' + (p.impact === 'strong' ? '<small class="warnline">Người không donate khó bắt kịp — dễ mất người chơi</small>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có gói donate nào. Bấm + Thêm gói.</p>';
     var box = $('#evList');
     if (evKind === 'lootbox'){
       box.innerHTML = E.gachas.length ? '<table><thead><tr><th>Lootbox</th><th>Loại</th><th class="n">Giá mở</th><th class="n">Giải</th><th class="n">Trả lại</th><th>Món hiếm nhất</th><th>Đánh giá</th></tr></thead><tbody>' + E.gachas.map(function(g){
         var a = gachaAn(g);
-        return '<tr class="row" data-ga="' + esc(g.id) + '"><td><b>' + esc(g.ten) + '</b><small>' + ({ tien: 'Tiền trong game', coin: 'Coin donate', item: 'Vật phẩm / vé' })[g.cur] + (g.cur === 'tien' && +g.opens ? ' · thu hồi ~' + money((+g.price || 0) * (+g.opens || 0)) + '/giờ' : '') + '</small></td>'
+        return '<tr class="row cc" style="--cc:' + ccOf(g.type) + '" data-ga="' + esc(g.id) + '"><td><b>' + esc(g.ten) + '</b><small>' + ({ tien: 'Tiền trong game', coin: 'Onyx Coins', item: 'Vật phẩm / chế tạo' })[g.cur] + (g.cur === 'tien' && +g.opens ? ' · thu hồi ~' + money((+g.price || 0) * (+g.opens || 0)) + '/giờ' : '') + '</small></td>'
           + '<td>' + (GA_NAME[g.type] || '') + '</td><td class="n">' + (+g.price ? fmtU(+g.price, g) : '—') + '</td><td class="n">' + g.prizes.length + (Math.abs(a.sum - 100) > .01 && g.prizes.length ? '<small class="warnline">tổng ' + num(a.sum) + '%</small>' : '') + '</td>'
           + '<td class="n"><b>' + (a.st === 'na' ? '—' : Math.round(a.rtp * 100) + '%') + '</b></td>'
-          + '<td>' + (a.rare ? esc(a.rare.name) + '<small>' + num(+a.rare.rate) + '% · ~' + num(Math.round(100 / +a.rare.rate)) + ' lần mở</small>' : '—') + '</td>'
+          + '<td>' + (a.rare ? '<span class="rar" style="--cc:' + rarity(a.rare.rate)[1] + '">' + rarity(a.rare.rate)[0] + '</span> ' + esc(a.rare.name) + '<small>' + num(+a.rare.rate) + '% · ~' + num(Math.round(100 / +a.rare.rate)) + ' lần mở</small>' : '—') + '</td>'
           + '<td><span class="chip ' + a.st + '">' + a.label + '</span></td></tr>';
       }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có lootbox nào. Bấm + Thêm (chọn loại: đồ donate, nguyên liệu, xe).</p>';
-      return;
+      renderPvp(); return;
     }
-    var list = E.acts.filter(function(a){ return a.type === evKind; });
-    box.innerHTML = list.length ? '<table><thead><tr><th>Sự kiện</th><th>Lịch</th><th class="n">Lần / ngày</th><th class="n">Thưởng / lần</th><th class="n">Mỗi người thắng</th><th class="n">= giờ làm nghề</th><th>Đánh giá</th></tr></thead><tbody>' + list.map(function(a){
+    box.innerHTML = actTable(E.acts.filter(function(a){ return a.type === evKind; }));
+    renderPvp();
+  }
+  function actTable(list){
+    return list.length ? '<table><thead><tr><th>Sự kiện</th><th>Lịch</th><th class="n">Lần / ngày</th><th class="n">Thưởng / lần</th><th class="n">Mỗi người thắng</th><th class="n">= giờ làm nghề</th><th>Đánh giá</th></tr></thead><tbody>' + list.map(function(a){
       var x = actAn(a);
-      return '<tr class="row" data-at="' + esc(a.id) + '"><td><b>' + esc(a.ten) + '</b><small>' + (a.rewards || []).map(function(r){ return esc(r.name) + (+r.qty > 1 ? ' ×' + r.qty : ''); }).join(', ') + '</small></td>'
-        + '<td>' + (a.lich ? esc(a.lich) : '<span class="chip na">Chưa có lịch</span>') + '</td><td class="n">' + (+a.perDay ? num(+a.perDay) : '—') + '</td>'
+      return '<tr class="row cc" style="--cc:' + ccOf(a.type) + '" data-at="' + esc(a.id) + '"><td><b>' + esc(a.ten) + '</b><small>' + (a.rewards || []).map(function(r){ return esc(r.name) + (+r.qty > 1 ? ' ×' + r.qty : ''); }).join(', ') + '</small></td>'
+        + '<td>' + (a.lich ? esc(a.lich) : '<span class="chip na">Chưa có lịch</span>') + '</td><td class="n">' + (+a.perDay ? (+a.perDay < 1 ? '1 lần / ' + Math.round(1 / +a.perDay) + ' ngày' : num(+a.perDay)) : '—') + '</td>'
         + '<td class="n">' + (x.total ? money(x.total) : '—') + '</td><td class="n"><b>' + (x.total ? money(x.per) : '—') + '</b></td>'
-        + '<td class="n">' + (x.total ? (Math.round(x.hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ' : '—') + '</td><td><span class="chip ' + x.st + '">' + x.label + '</span></td></tr>';
+        + '<td class="n">' + (x.total ? (Math.round(x.hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ' + (x.days > 1 ? '<small>~' + (Math.round(x.hrs / x.days * 10) / 10).toLocaleString('vi-VN') + ' giờ / ngày</small>' : '') : '—') + '</td><td><span class="chip ' + x.st + '">' + x.label + '</span>' + (x.cashPct != null ? '<small>tiền mặt ' + x.cashPct + '%</small>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có sự kiện nào trong mục này. Bấm + Thêm.</p>';
   }
+  function renderPvp(){
+    var E = EV(), cnt = {}; E.acts.forEach(function(a){ cnt[a.type] = (cnt[a.type] || 0) + 1; });
+    $$('#pvpSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === pvpKind); b.style.setProperty('--cc', ccOf(k)); $('i', b).textContent = cnt[k] || 0; });
+    $('#cntPvp').textContent = PVPT.reduce(function(n, k){ return n + (cnt[k] || 0); }, 0);
+    $('#pvpList').innerHTML = actTable(E.acts.filter(function(a){ return a.type === pvpKind; }));
+  }
+  $('#pvpSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; pvpKind = b.getAttribute('data-k'); renderPvp(); });
+  $('#pvpAdd').addEventListener('click', function(){ openAt(null, pvpKind); });
+  $('#pvpList').addEventListener('click', function(e){ var r = e.target.closest('tr.row[data-at]'); if (!r) return; var a = EV().acts.filter(function(x){ return x.id === r.getAttribute('data-at'); })[0]; if (a) openAt(clone(a)); });
   $('#evSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; evKind = b.getAttribute('data-k'); renderEvents(); });
 
   var gaModal = $('#gaModal'), gaForm = $('#gaForm'), gaId = null;
@@ -1527,7 +1570,7 @@
   $('#dnList').addEventListener('click', function(e){
     var r = e.target.closest('tr.row'); if (!r) return; var p = EV().packs.filter(function(x){ return x.id === r.getAttribute('data-pk'); })[0]; if (p) openDn(p);
   });
-  $('#evAdd').addEventListener('click', function(){ if (evKind === 'lootbox') openGa(null); else openAt(null); });
+  $('#evAdd').addEventListener('click', function(){ if (evKind === 'lootbox') openGa(null); else openAt(null, evKind); });
   $('#dnAdd').addEventListener('click', function(){ openDn(null); });
 
   /* ---------- sự kiện Airdrop / Cướp cờ / Audition ---------- */
@@ -1555,9 +1598,9 @@
       + '<h5>Đề xuất</h5><ul>' + x.fix.map(function(w){ return '<li>' + w + '</li>'; }).join('') + '</ul>';
   }
   ['perDay', 'players', 'winners'].forEach(function(n){ atForm[n].addEventListener('input', atLive); });
-  function openAt(a){
-    atId = a ? a.id : null; $('#atTitle').textContent = a ? 'Sửa sự kiện' : 'Sự kiện mới';
-    a = a || { ten: ACT_NAME[evKind] || '', type: evKind, lich: '', perDay: '', players: '', winners: 1, note: '', rewards: [{ name: '', qty: 1, value: '' }] };
+  function openAt(a, kind){
+    atId = a ? a.id : null; $('#atTitle').textContent = a ? 'Sửa sự kiện' : 'Sự kiện mới'; kind = kind || evKind;
+    a = a || { ten: ACT_NAME[kind] || '', type: kind, lich: '', perDay: '', players: '', winners: 1, note: '', rewards: [{ name: '', qty: 1, value: '' }] };
     ['ten', 'type', 'lich', 'perDay', 'players', 'winners', 'note'].forEach(function(n){ atForm[n].value = a[n] == null || a[n] === 0 && n !== 'winners' ? '' : a[n]; });
     $('#atRw').innerHTML = ''; a.rewards.forEach(atRow);
     $('#atDel').hidden = !atId; atLive(); openModal(atModal);
@@ -1566,7 +1609,7 @@
     ev.preventDefault(); var d = readAt(); if (!d.ten) return; d.by = ME; d.at = Date.now(); var id = atId, x = actAn(d);
     mutate('events', function(){ var E = EV(); if (id){ E.acts.forEach(function(y, i){ if (y.id === id){ d.id = id; E.acts[i] = d; } }); } else { d.id = uid(); E.acts.push(d); } },
       (id ? 'sửa' : 'thêm') + ' sự kiện "' + d.ten + '"' + (x.total ? ' (mỗi người thắng ' + money(x.per) + ')' : ''));
-    evKind = d.type; closeModal(atModal);
+    if (PVPT.indexOf(d.type) > -1) pvpKind = d.type; else evKind = d.type; closeModal(atModal);
   });
   $('#atDel').addEventListener('click', function(){
     var id = atId, a = EV().acts.filter(function(x){ return x.id === id; })[0]; if (!a || !confirm('Xoá sự kiện "' + a.ten + '"?')) return;
@@ -1688,7 +1731,7 @@
   });
 
   function renderLog(){
-    var a = (DB.log || []).slice(0, 15);
+    if (!$('#log')) return; var a = (DB.log || []).slice(0, 15);
     $('#log').innerHTML = a.length ? a.map(function(l){
       return '<li><b>' + esc(l.who || '—') + '</b><span>' + esc(l.text) + '</span><time>' + fmtDate(l.at) + '</time></li>';
     }).join('') : '<li class="sp-empty" style="border:0">Chưa có hoạt động</li>';
@@ -1798,7 +1841,7 @@
   }
   /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
   function applySeed(){
-    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5, window.ONYX_SEED6].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
+    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5, window.ONYX_SEED6, window.ONYX_SEED7].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
     if (!list.length) return Promise.resolve();
     busy = true;
     var chain = Promise.resolve();
@@ -1834,6 +1877,15 @@
           B.recipes.forEach(function(x){ var b = benches().filter(function(y){ return y.id === x.bench; })[0]; if (b && !b.items.some(function(it){ return it.id === x.item.id; })) b.items.push(stamp(x.item)); });
           Object.keys(S.matSet || {}).forEach(function(code){ mats().forEach(function(m){ if (m.code === code) Object.assign(m, S.matSet[code]); }); });
         });
+      }).then(function(){ if (!S.acts && !S.actSet && !S.packs) return;
+        return save('events', function(){
+          var E = EV();
+          (S.acts || []).forEach(function(a){ if (!E.acts.some(function(x){ return x.id === a.id; })) E.acts.push(stamp(a)); });
+          Object.keys(S.actSet || {}).forEach(function(id){ E.acts.forEach(function(a){ if (a.id === id && !a.rewards.some(function(x){ return +x.value > 0; })) Object.assign(a, clone(S.actSet[id])); }); });
+          (S.packs || []).forEach(function(p){ if (!E.packs.some(function(x){ return x.id === p.id; })) E.packs.push(stamp(p)); });
+        });
+      }).then(function(){ if (!S.benchRename && !S.catRename) return;
+        return save('crafting', function(){ benches().forEach(function(b){ var x = (S.benchRename || {})[b.id]; if (x && b.ten === x.old) b.ten = x.new; }); cats().forEach(function(c){ var x = (S.catRename || {})[c.id]; if (x && c.ten === x.old) c.ten = x.new; }); });
       }).then(function(){ if (!S.gachaSet) return;
         return save('events', function(){ EV().gachas.forEach(function(g){ var x = S.gachaSet[g.id]; if (x && x.prizes && JSON.stringify(g.prizes.map(function(p){ return p.name; })) === JSON.stringify(x.old)) g.prizes = clone(x.prizes); }); });
       }).then(function(){ if (!S.kgAdd) return;
@@ -1872,8 +1924,8 @@
           if ((S.mats || []).length) parts.push(S.mats.length + ' nguyên liệu');
           if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức'); if (S.benchRebuild) parts.push(S.benchRebuild.recipes.length + ' công thức mới');
           if ((S.trade || []).length) parts.push(S.trade.length + ' nguồn tiền'); if (S.tradeSet) parts.push('cân bằng ' + Object.keys(S.tradeSet).length + ' nguồn tiền, ' + (S.sinkSet || []).length + ' khoản thu hồi, cân nặng + cốp xe, ' + Object.keys(S.recipeSet || {}).length + ' công thức dùng nguyên liệu thô'); if ((S.gachas || []).length) parts.push(S.gachas.length + ' lootbox');
-          if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc');
-          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('logic') > -1 ? 'sửa công thức cho có lý (sơ chế rồi mới ghép)' : S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
+          if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc'); if ((S.acts || []).length) parts.push(S.acts.length + ' sự kiện'); if ((S.packs || []).length) parts.push(S.packs.length + ' gói donate');
+          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('pvp-mua') > -1 ? 'thưởng PVP / chiếm đóng, sự kiện mùa, gacha skin, đồ trang trí, bảng giá donate' : S.version.indexOf('logic') > -1 ? 'sửa công thức cho có lý (sơ chế rồi mới ghép)' : S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
         })
         .then(function(){ say('Đã nạp dữ liệu mới lên dashboard'); });
     });

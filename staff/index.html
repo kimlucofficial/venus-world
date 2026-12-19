@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/onyx.css">
-<link rel="stylesheet" href="/assets/css/staff.css?v=20261219c">
+<link rel="stylesheet" href="/assets/css/staff.css?v=20261219d">
 </head>
 <body class="staff">
 
@@ -49,64 +49,23 @@
   <!-- ================= TỔNG QUAN ================= -->
   <section class="sp-pane" id="tab-home">
     <div class="sp-head">
-      <div><h1>Bảng <em>điều khiển</em></h1><p id="today"></p></div>
+      <div><h1>Việc <em>cần làm</em></h1><p id="today"></p></div>
     </div>
-
-    <div class="sp-grid">
-      <div style="display:flex;flex-direction:column;gap:22px">
-        <article class="sp-card">
-          <header><div><h2>Thông báo nội bộ</h2><small>Ghim lên đầu những gì cả team cần đọc</small></div></header>
-          <div class="sp-body">
-            <form id="noteForm" autocomplete="off">
-              <textarea class="sp-ta" name="text" placeholder="Viết thông báo cho team…" required></textarea>
-              <div class="sp-row" style="margin-top:8px;justify-content:flex-end">
-                <button class="sp-btn red" type="submit" style="flex:0 0 auto">Đăng</button>
-              </div>
-            </form>
-            <div class="sp-notes" id="notes"></div>
-          </div>
-        </article>
-        <article class="sp-card">
-          <header><div><h2>Lối tắt</h2><small>Luật thành phố và Discord</small></div></header>
-          <div class="sp-body">
-            <form id="lawForm" class="sp-row" style="margin-bottom:12px" autocomplete="off">
-              <input class="sp-in" name="q" placeholder="Tra luật nhanh…">
-              <button class="sp-btn" type="submit">Tra</button>
-            </form>
-            <div class="sp-links">
-              <a href="/luat/" target="_blank" rel="noopener">Luật thành phố</a>
-              <a href="/luat-hinh-su/" target="_blank" rel="noopener">Hình sự &amp; Dân sự</a>
-              <a href="/luat-family/" target="_blank" rel="noopener">Luật Family</a>
-              <a href="/luat-cay-xang/" target="_blank" rel="noopener">Luật Cây Xăng</a>
-              <a href="/luat-airdrop/" target="_blank" rel="noopener">Luật Airdrop</a>
-              <a href="#" data-discord target="_blank" rel="noopener">Discord</a>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:22px">
-      <article class="sp-card">
-        <header><div><h2>Việc cần làm</h2><small>Ai đang làm gì, xong tới đâu</small></div></header>
-        <div class="sp-body">
-          <form id="taskForm" class="sp-row" autocomplete="off">
-            <input class="sp-in" name="title" placeholder="Tên công việc" required style="flex:2 1 220px">
-            <input class="sp-in" name="who" placeholder="Người phụ trách" list="whoList">
-            <button class="sp-btn red" type="submit">Thêm</button>
-          </form>
-          <datalist id="whoList"></datalist>
-          <div class="sp-board" id="board">
-            <div class="sp-col" data-s="todo"><h3>Cần làm <i></i></h3><div class="sp-tasks"></div></div>
-            <div class="sp-col" data-s="doing"><h3>Đang làm <i></i></h3><div class="sp-tasks"></div></div>
-            <div class="sp-col" data-s="done"><h3>Đã xong <i></i></h3><div class="sp-tasks"></div></div>
-          </div>
-        </div>
-      </article>
-      <article class="sp-card">
-        <header><div><h2>Hoạt động gần đây</h2><small>Ai đã thêm, sửa, xoá gì trên dashboard</small></div></header>
-        <div class="sp-body"><ol class="sp-log" id="log"></ol></div>
-      </article>
-      </div>
+    <form id="taskForm" class="tk-add" autocomplete="off">
+      <input class="sp-in" name="title" placeholder="Việc cần làm…" required>
+      <input class="sp-in" name="who" placeholder="Ai phụ trách" list="whoList">
+      <select class="sp-sel" name="area" aria-label="Mảng">
+        <option>Chế tạo</option><option>Thương mại</option><option>Sự kiện</option><option>Nhiệm vụ</option><option>Donate</option><option>Server / code</option><option>Khác</option>
+      </select>
+      <select class="sp-sel" name="pri" aria-label="Mức ưu tiên"><option value="hi">Gấp</option><option value="mid" selected>Bình thường</option><option value="lo">Thong thả</option></select>
+      <button class="sp-btn red" type="submit">Thêm việc</button>
+    </form>
+    <datalist id="whoList"></datalist>
+    <div class="tk-filter" id="tkFilter"></div>
+    <div class="sp-board tk-board" id="board">
+      <div class="sp-col" data-s="todo"><h3>Cần làm <i></i></h3><div class="sp-tasks"></div></div>
+      <div class="sp-col" data-s="doing"><h3>Đang làm <i></i></h3><div class="sp-tasks"></div></div>
+      <div class="sp-col" data-s="done"><h3>Đã xong <i></i></h3><div class="sp-tasks"></div></div>
     </div>
   </section>
 
@@ -125,6 +84,7 @@
       <button type="button" data-view="map" aria-selected="true">Sơ đồ</button>
       <button type="button" data-view="rc" aria-selected="false">Công thức <i id="cntRc"></i></button>
       <button type="button" data-view="mat" aria-selected="false">Nguyên liệu <i id="cntMat"></i></button>
+      <button type="button" data-view="pvp" aria-selected="false">Sự kiện PVP <i id="cntPvp"></i></button>
     </div>
 
 
@@ -166,6 +126,20 @@
       </div>
       <div class="sp-missing" id="matMissing" hidden></div>
       <div class="sp-mats" id="mats"></div>
+    </div>
+
+    <div id="viewPvp" hidden>
+      <div class="tr-bar">
+        <div class="sp-seg" id="pvpSeg" role="tablist" aria-label="Sự kiện PVP">
+          <button type="button" data-k="chiemdong" aria-selected="true">Chiếm đóng <i></i></button>
+          <button type="button" data-k="airdrop" aria-selected="false">Airdrop <i></i></button>
+          <button type="button" data-k="cuopco" aria-selected="false">Cướp cờ <i></i></button>
+          <button type="button" data-k="audition" aria-selected="false">Audition <i></i></button>
+        </div>
+        <button class="sp-btn red" type="button" id="pvpAdd">+ Sự kiện</button>
+      </div>
+      <div class="tbl tr-tbl" id="pvpList"></div>
+      <p class="mm-tip">Thưởng nên là rương, đá, bộ phận (đi vào Chế tạo, tốn phí ghép → tiền quay về server), tiền mặt dưới 30%. Chiếm đóng tính theo tuần: nhập "Số lần / ngày" = 0,14 (1 lần / 7 ngày).</p>
     </div>
   </section>
 
@@ -231,13 +205,12 @@
   <!-- ================= SỰ KIỆN LÂU DÀI ================= -->
   <section class="sp-pane" id="tab-event" hidden>
     <div class="sp-head">
-      <div><h1>Sự kiện <em>lâu dài</em></h1><p>Airdrop, Cướp cờ, Audition và Lootbox. Nhập lịch, số người, phần thưởng — panel quy đổi thưởng ra số giờ làm nghề sạch, và tính % trả lại của lootbox.</p></div>
+      <div><h1>Sự kiện <em>theo mùa</em></h1><p>Battle pass, điểm danh tháng và lootbox. Sự kiện PVP hằng ngày / chiếm đóng nằm ở Chế tạo → Sự kiện PVP.</p></div>
     </div>
     <div class="tr-bar">
       <div class="sp-seg" id="evSeg" role="tablist" aria-label="Sự kiện">
-        <button type="button" data-k="airdrop" aria-selected="true">Airdrop <i></i></button>
-        <button type="button" data-k="cuopco" aria-selected="false">Cướp cờ <i></i></button>
-        <button type="button" data-k="audition" aria-selected="false">Audition <i></i></button>
+        <button type="button" data-k="battlepass" aria-selected="true">Battle pass <i></i></button>
+        <button type="button" data-k="diemdanh" aria-selected="false">Điểm danh tháng <i></i></button>
         <button type="button" data-k="lootbox" aria-selected="false">Lootbox <i></i></button>
       </div>
       <button class="sp-btn red" type="button" id="evAdd">+ Thêm</button>
@@ -391,11 +364,11 @@
     <div class="sp-body">
       <div class="sp-row">
         <div style="flex:2 1 240px"><label class="sp-lbl" for="atTen">Tên</label><input class="sp-in" id="atTen" name="ten" required></div>
-        <div><label class="sp-lbl" for="atType">Loại</label><select class="sp-sel" id="atType" name="type"><option value="airdrop">Airdrop</option><option value="cuopco">Cướp cờ</option><option value="audition">Audition</option></select></div>
+        <div><label class="sp-lbl" for="atType">Loại</label><select class="sp-sel" id="atType" name="type"><option value="chiemdong">Chiếm đóng (tuần)</option><option value="airdrop">Airdrop</option><option value="cuopco">Cướp cờ</option><option value="audition">Audition</option><option value="battlepass">Battle pass</option><option value="diemdanh">Điểm danh tháng</option></select></div>
       </div>
       <div class="sp-row">
         <div style="flex:2 1 220px"><label class="sp-lbl" for="atLich">Lịch mở</label><input class="sp-in" id="atLich" name="lich" placeholder="20:00 mỗi ngày, admin mở tay…"></div>
-        <div><label class="sp-lbl" for="atPerDay">Số lần / ngày</label><input class="sp-in" id="atPerDay" name="perDay" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="atPerDay">Số lần / ngày <span class="tr-h">(tuần = 0,14 · tháng = 0,033)</span></label><input class="sp-in" id="atPerDay" name="perDay" type="number" min="0" step="any"></div>
         <div><label class="sp-lbl" for="atPlayers">Người tham gia</label><input class="sp-in" id="atPlayers" name="players" type="number" min="0" step="1"></div>
         <div><label class="sp-lbl" for="atWinners">Người nhận thưởng</label><input class="sp-in" id="atWinners" name="winners" type="number" min="1" step="1"></div>
       </div>
@@ -416,7 +389,7 @@
     <div class="sp-body">
       <div class="sp-row">
         <div style="flex:2 1 240px"><label class="sp-lbl" for="gaTen">Tên lootbox</label><input class="sp-in" id="gaTen" name="ten" required></div>
-        <div><label class="sp-lbl" for="gaType">Loại</label><select class="sp-sel" id="gaType" name="type"><option value="donate">Gacha đồ donate</option><option value="nl">Gacha nguyên liệu</option><option value="xe">Gacha xe</option></select></div>
+        <div><label class="sp-lbl" for="gaType">Loại</label><select class="sp-sel" id="gaType" name="type"><option value="donate">Gacha đồ donate</option><option value="skin">Gacha skin / trang trí</option><option value="nl">Gacha nguyên liệu</option><option value="xe">Gacha xe</option></select></div>
       </div>
       <div class="sp-row">
         <div><label class="sp-lbl" for="gaPrice">Giá 1 lần mở</label><input class="sp-in" id="gaPrice" name="price" type="number" min="0" step="any"></div>
@@ -441,7 +414,7 @@
       <label class="sp-lbl" for="dnTen">Tên gói</label><input class="sp-in" id="dnTen" name="ten" required>
       <div class="sp-row">
         <div><label class="sp-lbl" for="dnPrice">Giá (VNĐ)</label><input class="sp-in" id="dnPrice" name="price" type="number" min="0" step="1000"></div>
-        <div><label class="sp-lbl" for="dnKind">Loại</label><select class="sp-sel" id="dnKind" name="kind"><option>Trang phục</option><option>Xe</option><option>Coin</option><option>Battle pass / VIP</option><option>Khác</option></select></div>
+        <div><label class="sp-lbl" for="dnKind">Loại</label><select class="sp-sel" id="dnKind" name="kind"><option>Xe ô tô</option><option>Xe máy</option><option>Món độc quyền</option><option>Trang phục gang</option><option>Nhà gang</option><option>Trang phục</option><option>Coin</option><option>Battle pass / VIP</option><option>Quy định</option><option>Khác</option></select></div>
         <div><label class="sp-lbl" for="dnImpact">Ảnh hưởng gameplay</label><select class="sp-sel" id="dnImpact" name="impact"><option value="cos">Chỉ ngoại hình</option><option value="light">Có lợi thế nhẹ</option><option value="strong">Lợi thế rõ (đánh nhau, kiếm tiền)</option></select></div>
       </div>
       <label class="sp-lbl" for="dnContent">Nội dung gói</label><textarea class="sp-ta" id="dnContent" name="content" placeholder="Mỗi dòng một món"></textarea>
@@ -487,7 +460,7 @@
 <script src="/assets/js/config.js"></script>
 <script src="/assets/js/core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/assets/js/data-staff-seed.js?v=6"></script>
-<script src="/assets/js/staff.js?v=20261219f"></script>
+<script src="/assets/js/data-staff-seed.js?v=7"></script>
+<script src="/assets/js/staff.js?v=20261219g"></script>
 </body>
 </html>
