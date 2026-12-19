@@ -23,7 +23,7 @@
 <header class="sp-top">
   <div class="wrap">
     <a class="logo" href="/trangchu/"><img src="/assets/img/logo.webp" alt="Onyx Community — trang chủ"></a>
-    <div class="sp-brand">Staff <em>Panel</em></div>
+    <div class="sp-brand sp-top-brand">Staff <em>Panel</em></div>
     <nav class="sp-tabs" role="tablist" aria-label="Mục">
       <button role="tab" data-tab="home" aria-selected="true">Tổng quan</button>
       <button role="tab" data-tab="craft" aria-selected="false">Chế tạo</button>
@@ -36,6 +36,7 @@
     <div class="sp-right">
       <span class="sp-sync" id="sync">Dữ liệu: <b>đang tải…</b></span>
       <span class="sp-online" id="online"></span>
+      <button class="sp-out" type="button" id="dumpBtn" title="Tải 1 file tổng hợp toàn bộ dashboard để gửi cho Claude / dev">Tổng hợp</button>
       <button class="sp-out" type="button" id="histBtn">Lịch sử</button>
       <span class="sp-me"><b id="me"></b> <button type="button" id="changeMe">Đổi</button></span>
       <button class="sp-out" id="logout" type="button">Đăng xuất</button>
@@ -487,6 +488,6 @@
 <script src="/assets/js/core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/data-staff-seed.js?v=5"></script>
-<script src="/assets/js/staff.js?v=20261219d"></script>
+<script src="/assets/js/staff.js?v=20261219e"></script>
 </body>
 </html>

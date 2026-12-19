@@ -1694,6 +1694,100 @@
     }).join('') : '<li class="sp-empty" style="border:0">Chưa có hoạt động</li>';
   }
 
+
+  /* ---------- xuất tổng hợp: 1 file Markdown đọc được + JSON gốc, để đưa Claude / dev hiểu toàn bộ hệ thống ---------- */
+  function dumpAll(){
+    var L = [], P = function(){ L.push.apply(L, arguments); };
+    var md = function(x){ return String(x == null ? '' : x).replace(/\|/g, '/').replace(/\n+/g, ' ').trim(); };
+    var nm = function(code){ var m = matByCode(baseName(code)), pb = producedBy(baseName(code)); return m ? m.label + ' `' + m.code + '`' : (pb.length ? '`' + code + '` (chế ở ' + pb.map(function(b){ return b.ten; }).join(', ') + ')' : '`' + code + '`'); };
+    var now = new Date();
+    P('# Onyx Community — tổng hợp Staff Panel', '', 'Xuất lúc ' + now.toLocaleString('vi-VN') + ' bởi ' + (ME || '?') + '. File này gom toàn bộ dữ liệu team soạn trên dashboard: chế tạo, nguyên liệu, nhiệm vụ, thương mại (tiền / giờ, thu hồi), cân nặng + cốp xe, sự kiện, lootbox, donate, việc cần làm. Phần cuối là JSON gốc đầy đủ.', '',
+      '## Mục lục', '1. Chế tạo', '2. Nguyên liệu', '3. Nhiệm vụ', '4. Thương mại', '5. Cân nặng & cốp xe', '6. Sự kiện & lootbox', '7. Donate', '8. Việc & ghi chú', '9. Đội ngũ', '10. JSON gốc', '');
+    /* 1. chế tạo */
+    P('## 1. Chế tạo', '');
+    cats().forEach(function(c){
+      var bs = benches().filter(function(b){ return b.cat === c.id; }); if (!bs.length) return;
+      P('### ' + c.ten, '');
+      bs.forEach(function(b){
+        if (!b.items.length) return;
+        P('#### ' + b.ten + ' (' + b.items.length + ' công thức)', '');
+        b.items.forEach(function(it){
+          P('- **' + md(it.label) + '** → `' + it.name + '` ×' + (it.count || 1) + ' · tỉ lệ ' + (it.rate == null ? 100 : it.rate) + '% · phí ' + money(+it.fee || 0) + ' · ' + (+it.time || 0) + 's');
+          P('  - Nguyên liệu: ' + (it.ingredients.length ? it.ingredients.map(function(g){ return g.qty + '× ' + nm(g.name); }).join(', ') : '—'));
+          if (it.note) P('  - Ghi chú: ' + md(it.note));
+        });
+        P('');
+      });
+    });
+    /* 2. nguyên liệu */
+    P('## 2. Nguyên liệu', '', '| Mã | Tên | Nguồn thuộc | Nghề | Lấy ở đâu | Dùng để chế | Ghi chú |', '|---|---|---|---|---|---|---|');
+    mats().forEach(function(m){
+      var used = []; benches().forEach(function(b){ b.items.forEach(function(it){ if (it.ingredients.some(function(g){ return itemKey(g.name) === itemKey(m.code); })) used.push(it.label); }); });
+      var c = findSrc(m.cat);
+      P('| `' + m.code + '` | ' + md(m.label) + ' | ' + md(c ? c.ten : m.cat) + ' | ' + md(m.job) + ' | ' + md(m.src) + ' | ' + md(used.join(', ')) + ' | ' + md(m.note) + ' |');
+    });
+    P('');
+    /* 3. nhiệm vụ */
+    var M = ms(); P('## 3. Nhiệm vụ', '');
+    M.groups.forEach(function(g){
+      var list = M.items.filter(function(it){ return it.group === g.id; }); if (!list.length) return;
+      P('### ' + g.ten, '');
+      list.forEach(function(it){ P('- **' + md(it.ten) + '** · ' + md(it.lap) + ' · ' + md(it.st) + (it.req ? ' · yêu cầu: ' + md(it.req) : '') + (it.money ? ' · tiền: ' + md(it.money) : '') + ' · thưởng: ' + ((it.rewards || []).map(function(r){ return r.qty + '× ' + nm(r.name); }).join(', ') || '—') + (it.note ? ' · ' + md(it.note) : '')); });
+      P('');
+    });
+    if (!M.items.length) P('Chưa có nhiệm vụ.', '');
+    /* 4. thương mại */
+    var T = TR(), E = economy();
+    P('## 4. Thương mại', '', '- Mức chuẩn nghề sạch: ' + money(T.cfg.base) + '/giờ/người · nghề bẩn gấp ' + T.cfg.mul + ' · thu hồi mục tiêu ' + T.cfg.recover + '% · thuế hoá đơn DN ' + (T.cfg.bill == null ? 10 : T.cfg.bill) + '%',
+      '- Ước toàn server: in ra ' + money(E.inH) + '/giờ · thu hồi ' + money(E.outH) + '/giờ · đạt ' + Math.round(E.rec) + '% · ' + E.bad + ' nguồn lệch', '',
+      '| Nguồn | Mục | 1 vòng | Cooldown | Chia | Hệ số | Thu / vòng | Chi / vòng | Lãi / giờ / người | So chuẩn | Đánh giá |', '|---|---|---|---|---|---|---|---|---|---|---|');
+    var KN = { sach: 'Sạch', ban: 'Bẩn', dn: 'Doanh nghiệp' };
+    T.items.forEach(function(e){ var a = analyze(e); P('| ' + md(e.ten) + ' | ' + (KN[e.kind] || e.kind) + ' | ' + Math.round(a.cyc) + 's | ' + (+e.cd || 0) + 'p | ' + (+e.share || 1) + ' | ' + (+e.heso || 1) + ' | ' + money(a.rev) + ' | ' + money(a.cost) + ' | ' + money(a.perH) + ' | ' + (a.rev > 0 ? (a.dev > 0 ? '+' : '') + a.dev + '%' : '—') + ' | ' + a.label + ' |'); });
+    P('', '### Chi tiết thu / chi từng nguồn', '');
+    T.items.forEach(function(e){ P('- **' + md(e.ten) + '** (' + md(e.job) + ', ~' + (+e.nguoi || 0) + ' người, tiền từ ' + (e.src === 'nguoi-choi' ? 'người chơi' : 'hệ thống') + ')',
+      '  - Thu: ' + (e.outs.map(function(o){ return md(o.name) + ' ' + money(o.price) + ' ×' + o.qty; }).join(', ') || '—'),
+      '  - Chi: ' + (e.costs.map(function(o){ return md(o.name) + ' ' + money(o.price) + ' ×' + o.qty; }).join(', ') || '—') ); if (e.note) P('  - Ghi chú: ' + md(e.note)); });
+    P('', '### Khoản thu hồi tiền', '', '| Khoản | Giá / lần | Lần / giờ / người | Số người | Thu hồi / giờ | Ghi chú |', '|---|---|---|---|---|---|');
+    T.sinks.forEach(function(k){ P('| ' + md(k.ten) + ' | ' + money(k.price) + ' | ' + (+k.perH || 0) + ' | ' + (+k.nguoi || 0) + ' | ' + money((+k.price || 0) * (+k.perH || 0) * (+k.nguoi || 0)) + ' | ' + md(k.note) + ' |'); });
+    P('');
+    /* 5. cân nặng */
+    var K = KGD();
+    P('## 5. Cân nặng & cốp xe', '', '- Sức chứa bản thân: ' + K.player + ' kg · ' + K.slots + ' ô', '- Balo: ' + (K.balo.map(function(b){ return b.ten + ' +' + b.kg + ' kg'; }).join(' · ') || '—'), '',
+      '| Class | Dòng xe | Ví dụ | Cốp kg | Số ô |', '|---|---|---|---|---|');
+    K.trunks.forEach(function(t){ P('| ' + t.cls + ' | ' + md(t.ten) + ' | ' + md(t.vd) + ' | ' + t.kg + ' | ' + t.slots + ' |'); });
+    P('', '| Nguồn | kg / vòng | Đầy túi sau | 1 túi đáng | Đánh giá |', '|---|---|---|---|---|');
+    T.items.forEach(function(e){ var k = kgAnalyze(e); P('| ' + md(e.ten) + ' | ' + (k.kg ? Math.round(k.kg * 100) / 100 : '—') + ' | ' + (k.m1 ? Math.round(k.m1) + ' phút' : '—') + ' | ' + (k.bag ? money(k.bag) : '—') + ' | ' + k.label + ' |'); });
+    P('', '| Món | kg |', '|---|---|');
+    K.items.forEach(function(x){ P('| ' + md(x.name) + ' | ' + x.kg + ' |'); });
+    P('');
+    /* 6. sự kiện */
+    var V = EV(); P('## 6. Sự kiện & lootbox', '');
+    V.acts.forEach(function(a){ var an = actAn(a); P('- **' + md(a.ten) + '** (' + a.type + ') · lịch: ' + (md(a.lich) || '—') + ' · ' + (+a.perDay || 0) + ' lần/ngày · ' + (+a.players || 0) + ' người · ' + (+a.winners || 0) + ' người thắng · ' + an.label,
+      '  - Thưởng: ' + (a.rewards.map(function(r){ return r.qty + '× ' + md(r.name) + (+r.value ? ' (' + money(r.value) + ')' : ''); }).join(', ') || '—') ); if (a.note) P('  - Ghi chú: ' + md(a.note)); });
+    P('');
+    V.gachas.forEach(function(g){ var an = gachaAn(g);
+      P('### ' + md(g.ten), '', '- Loại ' + g.type + ' · giá mở ' + g.price + ' ' + (g.cur === 'tien' ? '$' : g.cur) + ' · ' + (+g.opens || 0) + ' lượt/giờ · trả lại ' + Math.round(an.rtp * 100) + '% · ' + an.label + (g.note ? ' · ' + md(g.note) : ''), '', '| Giải | Tỉ lệ % | Giá trị |', '|---|---|---|');
+      g.prizes.forEach(function(p){ P('| ' + md(p.name) + ' | ' + p.rate + ' | ' + (+p.value ? money(p.value) : '—') + ' |'); });
+      P(''); });
+    /* 7. donate */
+    P('## 7. Donate', '');
+    (V.packs || []).forEach(function(d){ P('- **' + md(d.ten) + '** · ' + (+d.price || 0) + ' · ' + md(d.kind) + ' · ảnh hưởng: ' + md(d.impact) + (d.content ? ' · gồm: ' + md(d.content) : '') + (d.note ? ' · ' + md(d.note) : '')); });
+    if (!(V.packs || []).length) P('Chưa có gói donate.');
+    P('');
+    /* 8. việc & ghi chú */
+    P('## 8. Việc & ghi chú', '');
+    var ST = { todo: 'Cần làm', doing: 'Đang làm', done: 'Xong' };
+    ['doing', 'todo', 'done'].forEach(function(k){ var l = DB.tasks.filter(function(t){ return t.s === k; }); if (!l.length) return; P('### ' + ST[k], ''); l.forEach(function(t){ P('- ' + md(t.title || t.t || t.text) + (t.who ? ' — ' + md(t.who) : '') + (t.by ? ' (ghi bởi ' + md(t.by) + ')' : '')); }); P(''); });
+    (DB.notes || []).forEach(function(n){ P('> ' + md(n.text || n.t) + (n.by ? ' — ' + md(n.by) : ''), ''); });
+    /* 9. đội ngũ */
+    P('## 9. Đội ngũ', '');
+    (DB.team || []).forEach(function(m){ P('- ' + md(m.name) + ' · ' + md(m.role) + (m.note ? ' · ' + md(m.note) : '')); });
+    P('', '## 10. JSON gốc', '', 'Toàn bộ dữ liệu (trừ lịch sử chỉnh sửa) để làm code / nhập lại.', '', '```json');
+    var raw = clone(DB); delete raw.log; P(JSON.stringify(raw, null, 1), '```', '');
+    download('onyx-tonghop-' + stamp() + '.md', L.join('\n'), 'text/markdown');
+    mutate('log', function(){}, 'xuất file tổng hợp');
+  }
+  $('#dumpBtn').addEventListener('click', dumpAll);
   /* ================= VẼ LẠI ================= */
   function renderAll(){
     syncNames(); renderHist(); drawOnline();

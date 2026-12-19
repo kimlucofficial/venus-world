@@ -478,3 +478,4 @@ body.staff b,body.staff strong{font-weight:500}
 .staff .sp-mat.ban{box-shadow:inset 3px 0 0 var(--ban)}
 .staff .sp-mat.sach .cat{color:var(--sach)}
 .staff .sp-mat.ban .cat{color:var(--ban)}
+@media (max-width:1560px){.staff .sp-out{padding-left:12px;padding-right:12px;letter-spacing:1px}.staff .sp-top-brand{display:none}}
