@@ -53,12 +53,17 @@
     team: (CFG.staff || []).map(function(n, i){ return { id: 't' + (i + 1), name: n, role: 'Staff', dc: '', note: '' }; }),
     log: []
   };
-  var LOG_MAX = 60;
+  var LOG_MAX = 300;
 
   /* ---------- người đang đăng nhập ---------- */
-  var NAMES = CFG.staff || [];
+  /* tên đăng nhập lấy từ tab Đội ngũ (kho chung); chưa có thì dùng config.js */
+  var NAMES = (CFG.staff || []).slice();
+  function teamNames(){
+    var t = (DB.team || []).map(function(m){ return (m.name || '').trim(); }).filter(Boolean), out = [];
+    t.forEach(function(n){ if (out.indexOf(n) < 0) out.push(n); });
+    return out.length ? out : (CFG.staff || []).slice();
+  }
   var ME = ''; try { ME = sessionStorage.getItem('onyx-staff-who') || ''; } catch(e){}
-  if (NAMES.indexOf(ME) < 0) ME = '';
   var KEYS = Object.keys(DEFAULTS);
   var DB = {};
   var clone = function(o){ return JSON.parse(JSON.stringify(o)); };
@@ -135,13 +140,15 @@
   }
 
   /* tự cập nhật khi người khác sửa: trực tiếp qua Supabase Realtime, dự phòng tải lại mỗi 60 giây */
-  var live = false;
+  var live = false, sb = null, chan = null, SESS = uid();
   if (remote){
     try {
       if (window.supabase && window.supabase.createClient){
-        var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+        sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
         var pending = null;
-        sb.channel('onyx-staff-live')
+        chan = sb.channel('onyx-staff-live', { config: { presence: { key: SESS }, broadcast: { self: false } } });
+        chan.on('broadcast', { event: 'cur' }, function(m){ drawCursor(m.payload); })
+          .on('presence', { event: 'sync' }, function(){ drawOnline(); })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'onyx_staff' }, function(p){
             var r = p.new; if (!r || KEYS.indexOf(r.key) < 0 || r.data == null) return;
             DB[r.key] = r.data;
@@ -149,7 +156,7 @@
           })
           .subscribe(function(st){
             live = st === 'SUBSCRIBED';
-            if (live) syncMsg('trực tiếp cả team');
+            if (live){ syncMsg('trực tiếp cả team'); trackMe(); }
             else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') syncMsg('dùng chung cả team');
           });
       }
@@ -162,11 +169,21 @@
 
   var whoWait = false;
   var meEl = $('#me'), whoModal = $('#whoModal'), whoList2 = $('#whoList2');
-  whoList2.innerHTML = NAMES.map(function(n){ return '<button type="button" data-who="' + esc(n) + '">' + esc(n) + '</button>'; }).join('');
+  function drawWho(){
+    whoList2.innerHTML = NAMES.map(function(n){ return '<button type="button" data-who="' + esc(n) + '"' + (n === ME ? ' class="on"' : '') + '>' + esc(n) + '</button>'; }).join('');
+  }
+  /* gọi sau mỗi lần dữ liệu đổi: cập nhật danh sách tên theo tab Đội ngũ */
+  function syncNames(){
+    var n = teamNames();
+    if (n.join('|') !== NAMES.join('|')){ NAMES = n; drawWho(); }
+    if (ME && NAMES.indexOf(ME) < 0 && DB.team){ whoModal.hidden = false; }
+  }
+  drawWho();
   function setMe(n){
     ME = n; meEl.textContent = n || '—';
     try { sessionStorage.setItem('onyx-staff-who', n); } catch(e){}
     $$('button', whoList2).forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-who') === n); });
+    if (typeof trackMe === 'function') trackMe();
   }
   whoList2.addEventListener('click', function(e){
     var b = e.target.closest('[data-who]'); if (!b) return;
@@ -187,7 +204,9 @@
     if (name === 'trade' && DB.trade) renderTrade();
     if ((name === 'event' || name === 'donate') && DB.events) renderEvents();
     try { sessionStorage.setItem('onyx-staff-tab', name); } catch(e){}
+    curTab = name; clearCursors(); trackMe();
   }
+  var curTab = 'home';
   tabs.forEach(function(b){ b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); }); });
   try { var t0 = sessionStorage.getItem('onyx-staff-tab'); if (t0 && $('#tab-' + t0)) showTab(t0); } catch(e){}
 
@@ -1351,7 +1370,7 @@
   $('#addMem').addEventListener('click', function(){ openMem(null); });
   memForm.addEventListener('submit', function(e){
     e.preventDefault();
-    var d = { name: memForm.mname.value.trim(), role: memForm.role.value.trim(), dc: memForm.dc.value.trim(), note: memForm.note.value.trim() }, id = memId;
+    var d = { name: memForm.mname.value.trim(), role: memForm.role.value.trim(), dc: memForm.dc.value.trim(), note: memForm.note.value.trim(), by: ME, at: Date.now() }, id = memId;
     if (!d.role) return;
     mutate('team', function(a){
       if (id){ a.forEach(function(m, i){ if (m.id === id){ d.id = id; a[i] = d; } }); }
@@ -1379,6 +1398,81 @@
     mutate('team', function(a){ for (var i = 0; i < a.length; i++) if (a[i].id === id){ a.splice(i, 1); break; } }, 'xoá thành viên ' + (m.name || m.role));
   });
 
+  /* ================= CON TRỎ TRỰC TIẾP + AI ĐANG ONLINE ================= */
+  var TAB_NAME = { home: 'Tổng quan', craft: 'Chế tạo', mission: 'Nhiệm vụ', trade: 'Thương mại', event: 'Sự kiện', donate: 'Donate', team: 'Đội ngũ' };
+  function colorOf(n){ var h = 0; String(n || '').split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) % 360; }); return 'hsl(' + h + ',75%,62%)'; }
+  function trackMe(){ if (chan && live && ME) try { chan.track({ who: ME, tab: curTab, at: Date.now() }); } catch(e){} }
+  var curLayer = doc.createElement('div'); curLayer.className = 'cur-layer'; doc.body.appendChild(curLayer);
+  var cursors = {};
+  function mainBox(){ var r = $('.sp-main').getBoundingClientRect(); return { l: r.left + scrollX, t: r.top + scrollY, w: r.width }; }
+  function drawCursor(p){
+    if (!p || p.id === SESS) return;
+    var c = cursors[p.id];
+    if (p.tab !== curTab || p.gone){ if (c){ c.el.remove(); delete cursors[p.id]; } return; }
+    if (!c){
+      c = cursors[p.id] = { el: doc.createElement('div') };
+      c.el.className = 'cur';
+      c.el.innerHTML = '<svg width="16" height="20" viewBox="0 0 16 20"><path d="M1 1 L1 16 L5 12 L8 19 L11 17.6 L8 11 L14 11 Z" fill="currentColor" stroke="#000" stroke-width="1"/></svg><span></span>';
+      curLayer.appendChild(c.el);
+    }
+    c.el.style.setProperty('--c', colorOf(p.who)); $('span', c.el).textContent = p.who;
+    var b = mainBox(); c.el.style.transform = 'translate(' + Math.round(b.l + p.x * b.w) + 'px,' + Math.round(b.t + p.y) + 'px)';
+    c.el.classList.remove('idle'); clearTimeout(c.t); c.t = setTimeout(function(){ c.el.classList.add('idle'); }, 5000);
+  }
+  function clearCursors(){ if (!cursors) return; Object.keys(cursors).forEach(function(k){ cursors[k].el.remove(); }); cursors = {}; }
+  var lastSend = 0;
+  doc.addEventListener('mousemove', function(e){
+    if (!chan || !live || !ME) return;
+    var t = Date.now(); if (t - lastSend < 70) return; lastSend = t;
+    var b = mainBox();
+    try { chan.send({ type: 'broadcast', event: 'cur', payload: { id: SESS, who: ME, tab: curTab, x: (e.pageX - b.l) / b.w, y: e.pageY - b.t } }); } catch(x){}
+  });
+  addEventListener('beforeunload', function(){ if (chan && live) try { chan.send({ type: 'broadcast', event: 'cur', payload: { id: SESS, gone: 1 } }); } catch(x){} });
+  function drawOnline(){
+    if (!chan) return;
+    var st = chan.presenceState(), seen = {}, list = [];
+    Object.keys(st).forEach(function(k){ (st[k] || []).forEach(function(m){ if (m.who && !seen[m.who]){ seen[m.who] = 1; list.push(m); } }); });
+    Object.keys(cursors).forEach(function(k){ if (!st[k]){ cursors[k].el.remove(); delete cursors[k]; } });
+    $('#online').innerHTML = list.map(function(m){
+      return '<span class="av" style="--c:' + colorOf(m.who) + '" title="' + esc(m.who + ' · đang xem ' + (TAB_NAME[m.tab] || m.tab)) + '">' + esc(m.who.slice(0, 1).toUpperCase()) + '</span>';
+    }).join('') + (list.length ? '<em>' + list.length + ' online</em>' : '');
+  }
+
+  /* ================= LỊCH SỬ CHỈNH SỬA ================= */
+  var hist = $('#hist'), histWho = $('#histWho'), histQ = $('#histQ');
+  function renderHist(){
+    if (hist.hidden) return;
+    var all = DB.log || [], who = histWho.value, q = fold(histQ.value.trim()), names = [];
+    all.forEach(function(l){ if (l.who && names.indexOf(l.who) < 0) names.push(l.who); });
+    var cur = histWho.value;
+    histWho.innerHTML = '<option value="">Tất cả mọi người</option>' + names.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    var list = all.filter(function(l){ return (!who || l.who === who) && (!q || fold(l.text + ' ' + l.who).indexOf(q) > -1); });
+    var day = '';
+    $('#histList').innerHTML = list.length ? list.map(function(l){
+      var d = new Date(l.at).toLocaleDateString('vi-VN'), head = d !== day ? '<li class="d">' + d + '</li>' : ''; day = d;
+      return head + '<li><i style="--c:' + colorOf(l.who) + '">' + esc((l.who || '?').slice(0, 1).toUpperCase()) + '</i><div><b>' + esc(l.who || '—') + '</b> ' + esc(l.text) + '<time>' + new Date(l.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + '</time></div></li>';
+    }).join('') : '<li class="sp-empty">Không có chỉnh sửa nào khớp</li>';
+  }
+  $('#histBtn').addEventListener('click', function(){ hist.hidden = !hist.hidden; renderHist(); });
+  $('#histClose').addEventListener('click', function(){ hist.hidden = true; });
+  histWho.addEventListener('change', renderHist); histQ.addEventListener('input', renderHist);
+  /* ai sửa lần cuối: hiện khi rê chuột lên dòng */
+  function lastBy(x){ return x && x.by && x.at ? x.by + ' sửa lần cuối · ' + fmtDate(x.at) : ''; }
+  doc.addEventListener('mouseover', function(e){
+    var r = e.target.closest('tr.row,.mm-n,.sp-task,.sp-note,.sp-mat,.sp-rc,.sp-mem'); if (!r || r.hasAttribute('title')) return;
+    var x = null, T = DB.trade || {}, E = DB.events || {};
+    if (r.dataset.tr) x = (T.items || []).filter(function(i){ return i.id === r.dataset.tr; })[0];
+    else if (r.dataset.sk) x = (T.sinks || []).filter(function(i){ return i.id === r.dataset.sk; })[0];
+    else if (r.dataset.ga) x = (E.gachas || []).filter(function(i){ return i.id === r.dataset.ga; })[0];
+    else if (r.dataset.at) x = (E.acts || []).filter(function(i){ return i.id === r.dataset.at; })[0];
+    else if (r.dataset.pk) x = (E.packs || []).filter(function(i){ return i.id === r.dataset.pk; })[0];
+    else if (r.dataset.id){ var id = r.dataset.id; x = [].concat(DB.tasks || [], DB.notes || [], (DB.crafting && DB.crafting.mats) || [], DB.team || []).filter(function(i){ return i.id === id; })[0];
+      if (!x && DB.crafting) benches().forEach(function(b){ b.items.forEach(function(i){ if (i.id === id) x = i; }); }); }
+    else if (r.dataset.k){ var k = r.dataset.k, m = k.match(/^(?:r|m|ms):(.+)$/);
+      if (m){ var id2 = m[1]; benches().forEach(function(b){ b.items.forEach(function(i){ if (i.id === id2) x = i; }); }); if (!x) x = mats().filter(function(i){ return i.id === id2; })[0]; if (!x && DB.missions) x = (DB.missions.items || []).filter(function(i){ return i.id === id2; })[0]; } }
+    var t = lastBy(x); if (t) r.setAttribute('title', t);
+  });
+
   function renderLog(){
     var a = (DB.log || []).slice(0, 15);
     $('#log').innerHTML = a.length ? a.map(function(l){
@@ -1388,6 +1482,7 @@
 
   /* ================= VẼ LẠI ================= */
   function renderAll(){
+    syncNames(); renderHist(); drawOnline();
     renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTrade(); renderEvents(); renderTeam(); renderLog();
     $('#stMission').textContent = ms().items.length;
     $('#stDoing').textContent = DB.tasks.filter(function(t){ return t.s === 'doing'; }).length;

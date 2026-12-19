@@ -35,7 +35,9 @@
     </nav>
     <div class="sp-right">
       <span class="sp-sync" id="sync">Dữ liệu: <b>đang tải…</b></span>
-      <span class="sp-me">Đang đăng nhập: <b id="me"></b> <button type="button" id="changeMe">Đổi</button></span>
+      <span class="sp-online" id="online"></span>
+      <button class="sp-out" type="button" id="histBtn">Lịch sử</button>
+      <span class="sp-me"><b id="me"></b> <button type="button" id="changeMe">Đổi</button></span>
       <button class="sp-out" id="logout" type="button">Đăng xuất</button>
     </div>
   </div>
@@ -463,6 +465,13 @@
     <div class="sp-body"><p class="sp-empty" style="margin-bottom:12px">Mọi thứ bạn ghi lên dashboard sẽ gắn tên này</p><div class="sp-who" id="whoList2"></div></div>
   </form>
 </div>
+
+<!-- lịch sử chỉnh sửa -->
+<aside class="hist" id="hist" hidden aria-label="Lịch sử chỉnh sửa">
+  <header><h2 class="sp-brand">Lịch sử <em>chỉnh sửa</em></h2><button class="sp-ic" type="button" id="histClose" aria-label="Đóng">×</button></header>
+  <div class="hist-f"><select class="sp-sel" id="histWho"></select><input class="sp-in" id="histQ" placeholder="Tìm: công thức, nguồn tiền, tên món…"></div>
+  <ol id="histList"></ol>
+</aside>
 
 <div id="toast" role="status" aria-live="polite"></div>
 

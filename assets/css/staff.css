@@ -410,3 +410,27 @@ body.staff b,body.staff strong{font-weight:500}
 .staff .sp-bench.on{background:var(--red-bg);box-shadow:inset 3px 0 0 var(--red)}
 
 .staff .tr-tbl th.n{font-family:var(--fb);font-size:10.5px;font-weight:500;letter-spacing:1.5px}
+
+/* ---- ai đang online + con trỏ trực tiếp ---- */
+.sp-online{display:flex;align-items:center}
+.sp-online .av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#0a0909;background:var(--c);border:2px solid #0b0a0c;margin-left:-7px;cursor:default}
+.sp-online .av:first-child{margin-left:0}
+.sp-online em{font-style:normal;font-size:11.5px;color:var(--mute);margin-left:8px;white-space:nowrap}
+.cur-layer{position:absolute;left:0;top:0;width:0;height:0;z-index:200;pointer-events:none}
+.cur{color:var(--c);position:absolute;left:0;top:0;transition:transform .09s linear,opacity .4s;will-change:transform}
+.cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.cur span{position:absolute;left:14px;top:16px;border-radius:6px;padding:2px 8px;white-space:nowrap;font:600 11.5px "Kanit",sans-serif}
+.cur span{color:#0a0909;background:var(--c)}
+.cur.idle{opacity:.35}
+/* ---- lịch sử ---- */
+.hist{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);z-index:90;background:rgba(12,11,14,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-30px 0 60px -20px rgba(0,0,0,.8)}
+.hist[hidden]{display:none}
+.hist header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+.hist header em{font-style:normal;color:var(--red)}
+.hist-f{display:flex;flex-direction:column;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.hist ol{list-style:none;margin:0;padding:6px 20px 30px;overflow:auto;flex:1}
+.hist li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--soft)}
+.hist li.d{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);padding:14px 0 6px;border:0}
+.hist li i{flex:0 0 24px;height:24px;border-radius:50%;background:var(--c);color:#0a0909;font-style:normal;font-weight:600;font-size:11px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.hist li b{color:var(--ink);font-weight:500}
+.hist li time{display:block;font-size:11px;color:var(--mute);margin-top:2px}

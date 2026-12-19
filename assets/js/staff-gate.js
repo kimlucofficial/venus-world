@@ -66,8 +66,26 @@
       try { sessionStorage.setItem(KEY + '-who', b.getAttribute('data-who')); } catch(x){}
       location.href = '/staff/';
     });
+    /* danh sách tên lấy từ tab Đội ngũ trên kho chung; lỗi hoặc chưa có thì dùng config.js */
+    function drawNames(list){
+      var esc = function(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+      box.querySelector('.who').innerHTML = list.map(function(n){ return '<button type="button" data-who="' + esc(n) + '">' + esc(n) + '</button>'; }).join('');
+    }
+    function loadTeam(){
+      var C = window.CONFIG || {};
+      if (!C.supabaseUrl || !C.supabaseKey || !window.fetch) return;
+      var h = { apikey: C.supabaseKey }; if (/^eyJ/.test(C.supabaseKey)) h.Authorization = 'Bearer ' + C.supabaseKey;
+      fetch(C.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/onyx_staff?select=data&key=eq.team', { headers: h })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(rows){
+          var t = rows && rows[0] && rows[0].data, out = [];
+          (t || []).forEach(function(m){ var n = (m && m.name || '').trim(); if (n && out.indexOf(n) < 0) out.push(n); });
+          if (out.length) drawNames(out);
+        }, function(){});
+    }
     function step2(){
       box.querySelector('.s1').hidden = true; box.querySelector('.s2').hidden = false;
+      loadTeam();
       var first = box.querySelector('.who button'); if (first) first.focus();
     }
     box.step2 = step2;
