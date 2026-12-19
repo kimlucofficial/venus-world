@@ -90,7 +90,7 @@ Trang tự dựng mục lục, số chương / số điều, ô tìm kiếm (gõ
 ## 5. Thay / thêm ảnh
 
 Ảnh nằm trong `assets/img/`. Nên xuất `.webp`, ngang ~1600px, dưới 300KB.
-- Ảnh nền đầu trang chủ: `street.webp`
+- Ảnh nền đầu trang chủ: banner động `banner.webm` / `banner.mp4` (ảnh chờ `banner-poster.jpg`) trong `assets/img/`
 - Phần "Vì sao là Onyx": `girls4.webp` · phần Family + đầu trang luật: `mafia.webp` · phần "Couple Rank & Sự kiện": `couple.webp`
 - Thay ảnh cùng tên là xong, không phải sửa HTML.
 

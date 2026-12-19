@@ -35,6 +35,7 @@
 .page::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(520px circle at var(--mx,50%) var(--my,30%),rgba(227,18,27,.13),transparent 60%)}
 .hero{position:relative;height:100vh;height:100svh;min-height:720px;overflow:hidden;display:flex;align-items:flex-end}
 .hero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 22s ease-in-out infinite alternate}
+.hero .bg.banner{animation:none;object-position:center 40%;transform:none}
 @keyframes kb{0%{transform:scale(1.08)}100%{transform:scale(1.2) translate(-3%,-2%)}}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,6,6,.75) 0%,rgba(7,6,6,.15) 30%,rgba(7,6,6,.35) 62%,#070606 100%),linear-gradient(90deg,rgba(7,6,6,.85) 0%,rgba(7,6,6,.2) 55%,rgba(60,0,6,.35) 100%)}
 .hero .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
@@ -190,7 +191,10 @@ section{position:relative;z-index:3}
 </nav>
 
 <section class="hero">
-  <img class="bg" src="/assets/img/street.webp" alt="Cư dân Onyx tụ họp trước Rockford Plaza">
+  <video class="bg banner" autoplay muted loop playsinline preload="auto" poster="/assets/img/banner-poster.jpg" aria-label="Banner Onyx Community">
+    <source src="/assets/img/banner.webm" type="video/webm">
+    <source src="/assets/img/banner.mp4" type="video/mp4">
+  </video>
   <div class="shade" aria-hidden="true"></div>
   <div class="scan" aria-hidden="true"></div>
   <div class="embers" data-embers="34" aria-hidden="true"></div>
