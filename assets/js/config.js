@@ -9,5 +9,13 @@
 var CONFIG = {
   discord : 'https://discord.gg/ONYX-DIEN-LINK-VAO-DAY',
   ip      : 'connect [IP SERVER]',
-  openDate: ''   /* ví dụ: '2026-12-20T19:00:00+07:00' */
+  openDate: '',  /* ví dụ: '2026-12-20T19:00:00+07:00' */
+
+  /* Dashboard staff (/staff/): điền Supabase để cả team dùng chung dữ liệu.
+     Để trống thì dữ liệu chỉ lưu trên trình duyệt của từng người. */
+  supabaseUrl: '',   /* ví dụ: 'https://abcxyz.supabase.co' */
+  supabaseKey: '',   /* anon public key */
+
+  /* Tên đội ngũ: chọn sau khi đăng nhập staff, mọi thứ ghi lên dashboard sẽ gắn tên này */
+  staff: ['Tý', 'Lebill', 'Sonzee', 'Pika', 'Lildy', 'Lynkay', 'Phát', 'Voi', 'Jetray']
 };

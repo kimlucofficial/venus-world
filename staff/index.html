@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Onyx Staff</title>
+<script>
+/* chưa đăng nhập thì quay về trang chủ */
+(function(){var H='88a99c73cfb915ef873f1f70ef375846f075f68987307dfe25e39b5d5cb9ca71',ok=false;try{ok=sessionStorage.getItem('onyx-staff')===H;}catch(e){}if(!ok)location.replace('/trangchu/');})();
+</script>
+<meta name="theme-color" content="#e3121b">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/onyx.css">
+<link rel="stylesheet" href="/assets/css/staff.css">
+</head>
+<body class="staff">
+
+<header class="sp-top">
+  <div class="wrap">
+    <a class="logo" href="/trangchu/"><img src="/assets/img/logo.webp" alt="Onyx Community — trang chủ"></a>
+    <div class="sp-brand">Staff <em>Panel</em></div>
+    <nav class="sp-tabs" role="tablist" aria-label="Mục">
+      <button role="tab" data-tab="home" aria-selected="true">Tổng quan</button>
+      <button role="tab" data-tab="craft" aria-selected="false">Chế tạo</button>
+      <button role="tab" data-tab="team" aria-selected="false">Đội ngũ</button>
+    </nav>
+    <div class="sp-right">
+      <span class="sp-sync" id="sync">Dữ liệu: <b>đang tải…</b></span>
+      <span class="sp-me">Đang đăng nhập: <b id="me"></b> <button type="button" id="changeMe">Đổi</button></span>
+      <button class="sp-out" id="logout" type="button">Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap sp-main">
+
+  <!-- ================= TỔNG QUAN ================= -->
+  <section class="sp-pane" id="tab-home">
+    <div class="sp-head">
+      <div><h1>Bảng <em>điều khiển</em></h1><p id="today"></p></div>
+    </div>
+    <div class="sp-stats">
+      <div class="sp-stat"><b id="stDoing">0</b><span>Việc đang làm</span></div>
+      <div class="sp-stat"><b id="stTodo">0</b><span>Việc cần làm</span></div>
+      <div class="sp-stat"><b id="stRecipe">0</b><span>Công thức chế tạo</span></div>
+      <div class="sp-stat"><b id="stTeam">0</b><span>Thành viên</span></div>
+    </div>
+
+    <div class="sp-grid">
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <article class="sp-card">
+          <header><div><h2>Thông báo nội bộ</h2><small>Ghim lên đầu những gì cả team cần đọc</small></div></header>
+          <div class="sp-body">
+            <form id="noteForm" autocomplete="off">
+              <textarea class="sp-ta" name="text" placeholder="Viết thông báo cho team…" required></textarea>
+              <div class="sp-row" style="margin-top:8px;justify-content:flex-end">
+                <button class="sp-btn red" type="submit" style="flex:0 0 auto">Đăng</button>
+              </div>
+            </form>
+            <div class="sp-notes" id="notes"></div>
+          </div>
+        </article>
+        <article class="sp-card">
+          <header><div><h2>Lối tắt</h2><small>Luật thành phố và Discord</small></div></header>
+          <div class="sp-body">
+            <form id="lawForm" class="sp-row" style="margin-bottom:12px" autocomplete="off">
+              <input class="sp-in" name="q" placeholder="Tra luật nhanh…">
+              <button class="sp-btn" type="submit">Tra</button>
+            </form>
+            <div class="sp-links">
+              <a href="/luat/" target="_blank" rel="noopener">Luật thành phố</a>
+              <a href="/luat-hinh-su/" target="_blank" rel="noopener">Hình sự &amp; Dân sự</a>
+              <a href="/luat-family/" target="_blank" rel="noopener">Luật Family</a>
+              <a href="/luat-cay-xang/" target="_blank" rel="noopener">Luật Cây Xăng</a>
+              <a href="/luat-airdrop/" target="_blank" rel="noopener">Luật Airdrop</a>
+              <a href="#" data-discord target="_blank" rel="noopener">Discord</a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:22px">
+      <article class="sp-card">
+        <header><div><h2>Việc cần làm</h2><small>Ai đang làm gì, xong tới đâu</small></div></header>
+        <div class="sp-body">
+          <form id="taskForm" class="sp-row" autocomplete="off">
+            <input class="sp-in" name="title" placeholder="Tên công việc" required style="flex:2 1 220px">
+            <input class="sp-in" name="who" placeholder="Người phụ trách" list="whoList">
+            <button class="sp-btn red" type="submit">Thêm</button>
+          </form>
+          <datalist id="whoList"></datalist>
+          <div class="sp-board" id="board">
+            <div class="sp-col" data-s="todo"><h3>Cần làm <i></i></h3><div class="sp-tasks"></div></div>
+            <div class="sp-col" data-s="doing"><h3>Đang làm <i></i></h3><div class="sp-tasks"></div></div>
+            <div class="sp-col" data-s="done"><h3>Đã xong <i></i></h3><div class="sp-tasks"></div></div>
+          </div>
+        </div>
+      </article>
+      <article class="sp-card">
+        <header><div><h2>Hoạt động gần đây</h2><small>Ai đã thêm, sửa, xoá gì trên dashboard</small></div></header>
+        <div class="sp-body"><ol class="sp-log" id="log"></ol></div>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHẾ TẠO ================= -->
+  <section class="sp-pane" id="tab-craft" hidden>
+    <div class="sp-head">
+      <div><h1>Hệ thống <em>chế tạo</em></h1><p>Nguyên liệu lấy từ đâu, bàn nào chế ra gì — cả team cùng soạn, xuất ra file config cho server</p></div>
+      <div class="sp-tools">
+        <button class="sp-btn" type="button" id="expLua">Xuất Lua</button>
+        <button class="sp-btn" type="button" id="expJson">Sao lưu</button>
+        <button class="sp-btn" type="button" id="impJson">Khôi phục</button>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="sp-seg" role="tablist" aria-label="Chế tạo">
+      <button type="button" data-view="rc" aria-selected="true">Công thức <i id="cntRc"></i></button>
+      <button type="button" data-view="mat" aria-selected="false">Nguyên liệu <i id="cntMat"></i></button>
+    </div>
+
+    <div class="sp-craft" id="viewRc">
+      <article class="sp-card">
+        <header><div><h2>Danh mục</h2><small>Nghề và bàn chế tạo</small></div><button class="sp-btn sm" type="button" id="addBench">+ Danh mục</button></header>
+        <div class="sp-benches" id="benches"></div>
+      </article>
+      <article class="sp-card">
+        <header>
+          <div><h2 id="benchName">Công thức</h2><small id="benchSub"></small></div>
+          <button class="sp-btn red sm" type="button" id="addRecipe">+ Công thức</button>
+        </header>
+        <div class="sp-body">
+          <input class="sp-in" id="rcSearch" placeholder="Tìm theo tên item hoặc nguyên liệu…">
+          <div class="sp-recipes" id="recipes"></div>
+        </div>
+      </article>
+    </div>
+
+    <div id="viewMat" hidden>
+      <div class="sp-tools" style="margin-bottom:16px">
+        <div class="sp-chips" id="matCats"></div>
+        <input class="sp-in" id="matSearch" placeholder="Tìm nguyên liệu, nơi lấy…">
+        <button class="sp-btn red" type="button" id="addMat">+ Nguyên liệu</button>
+      </div>
+      <div class="sp-missing" id="matMissing" hidden></div>
+      <div class="sp-mats" id="mats"></div>
+    </div>
+  </section>
+
+  <!-- ================= ĐỘI NGŨ ================= -->
+  <section class="sp-pane" id="tab-team" hidden>
+    <div class="sp-head">
+      <div><h1>Đội <em>ngũ</em></h1><p>Bộ máy điều hành Onyx Community</p></div>
+      <button class="sp-btn red" type="button" id="addMem">+ Thêm thành viên</button>
+    </div>
+    <div class="sp-team" id="team"></div>
+  </section>
+</main>
+
+<!-- cửa sổ công thức -->
+<div class="sp-modal" id="rcModal" hidden>
+  <form id="rcForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="rcTitle">Công thức mới</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="rcLabel">Tên hiển thị</label><input class="sp-in" id="rcLabel" name="label" placeholder="Lockpick" required></div>
+        <div><label class="sp-lbl" for="rcName">Mã item</label><input class="sp-in" id="rcName" name="item" placeholder="lockpick" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" required></div>
+      </div>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="rcCount">Số lượng nhận</label><input class="sp-in" id="rcCount" name="count" type="number" min="1" step="1" value="1" required></div>
+        <div><label class="sp-lbl" for="rcTime">Thời gian (giây)</label><input class="sp-in" id="rcTime" name="time" type="number" min="0" step="0.5" value="5" required></div>
+      </div>
+      <label class="sp-lbl">Nguyên liệu</label>
+      <div class="sp-ings" id="rcIngs"></div>
+      <button class="sp-btn sm" type="button" id="rcAddIng" style="margin-top:8px">+ Nguyên liệu</button>
+      <label class="sp-lbl" for="rcNote">Ghi chú</label>
+      <textarea class="sp-ta" id="rcNote" name="note" placeholder="Điều kiện mở, cấp yêu cầu…"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<datalist id="matList"></datalist>
+
+<!-- cửa sổ nguyên liệu -->
+<div class="sp-modal" id="matModal" hidden>
+  <form id="matForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="matTitle">Nguyên liệu</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="mtLabel">Tên hiển thị</label><input class="sp-in" id="mtLabel" name="label" placeholder="Sắt Vụn" required></div>
+        <div><label class="sp-lbl" for="mtCode">Mã item</label><input class="sp-in" id="mtCode" name="code" placeholder="satvun" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" required></div>
+      </div>
+      <label class="sp-lbl" for="mtCat">Danh mục</label><select class="sp-sel" id="mtCat" name="cat"></select>
+      <label class="sp-lbl" for="mtSrc">Lấy từ đâu</label><input class="sp-in" id="mtSrc" name="src" placeholder="Lục thùng rác, nghề gỗ, mua ở tạp hoá…" required>
+      <label class="sp-lbl" for="mtNote">Ghi chú</label><textarea class="sp-ta" id="mtNote" name="note" placeholder="Tỉ lệ rơi, cooldown, giá bán…"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ thành viên -->
+<div class="sp-modal" id="memModal" hidden>
+  <form id="memForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="memTitle">Thành viên</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="mName">Tên</label><input class="sp-in" id="mName" name="mname" placeholder="Để trống nếu đang tuyển"></div>
+        <div><label class="sp-lbl" for="mRole">Vị trí</label><input class="sp-in" id="mRole" name="role" required></div>
+      </div>
+      <label class="sp-lbl" for="mDc">Discord</label><input class="sp-in" id="mDc" name="dc">
+      <label class="sp-lbl" for="mNote">Phụ trách</label><textarea class="sp-ta" id="mNote" name="note"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- chọn tên -->
+<div class="sp-modal" id="whoModal" hidden>
+  <form onsubmit="return false">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand">Bạn là <em>ai?</em></h2></div>
+    <div class="sp-body"><p class="sp-empty" style="margin-bottom:12px">Mọi thứ bạn ghi lên dashboard sẽ gắn tên này</p><div class="sp-who" id="whoList2"></div></div>
+  </form>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/staff.js"></script>
+</body>
+</html>

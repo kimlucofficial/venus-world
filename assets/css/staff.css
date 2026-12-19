@@ -1,0 +1,206 @@
+/* ============================================================
+   ONYX COMMUNITY — STAFF PANEL
+   Dùng chung biến màu / font với onyx.css
+   ============================================================ */
+[hidden]{display:none!important}
+body.staff{background:var(--bg);min-height:100vh}
+.staff .grain{opacity:.04}
+.sp-top{position:sticky;top:0;z-index:40;background:rgba(7,6,6,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.sp-top .wrap{display:flex;align-items:center;gap:26px;padding-top:14px;padding-bottom:14px}
+.sp-top .logo img{height:42px;width:auto;display:block}
+.sp-brand{font-family:var(--fh);font-size:22px;letter-spacing:1px;text-transform:uppercase;line-height:1}
+.sp-brand em{font-style:normal;color:var(--red)}
+.sp-tabs{display:flex;gap:4px;margin-left:10px}
+.sp-tabs button{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:10px 16px;color:var(--soft);border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.sp-tabs button:hover{color:var(--ink)}
+.sp-tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--red)}
+.sp-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.sp-sync{font-size:12px;color:var(--mute);letter-spacing:.5px;white-space:nowrap}
+.sp-sync b{color:var(--soft);font-weight:600}
+.sp-sync.err b{color:var(--red-hi)}
+.sp-out{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:1px solid var(--line);padding:9px 14px;color:var(--soft)}
+.sp-out:hover{border-color:var(--red);color:var(--ink)}
+
+.sp-main{padding-top:40px;padding-bottom:80px}
+.sp-pane[hidden]{display:none}
+.sp-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
+.sp-head h1{font-family:var(--fh);font-weight:400;font-size:clamp(40px,5vw,68px);line-height:1;text-transform:uppercase}
+.sp-head h1 em{font-style:normal;color:var(--red)}
+.sp-head p{color:var(--mute);font-size:14px;margin-top:8px}
+
+/* ---- số liệu ---- */
+.sp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:28px}
+.sp-stat{background:var(--bg2);padding:20px 22px}
+.sp-stat b{display:block;font-family:var(--fh);font-weight:400;font-size:44px;line-height:1}
+.sp-stat span{display:block;margin-top:6px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mute)}
+.sp-stat:first-child b{color:var(--red)}
+
+/* ---- khối ---- */
+.sp-grid{display:grid;grid-template-columns:1.1fr 1.9fr;gap:22px;align-items:start}
+.sp-card{background:var(--bg2);border:1px solid var(--line);position:relative}
+.sp-card > header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sp-card > header h2{font-family:var(--fh);font-weight:400;font-size:22px;letter-spacing:.5px;text-transform:uppercase;line-height:1}
+.sp-card > header small{display:block;font-size:12px;color:var(--mute);margin-top:4px;font-family:var(--fb);letter-spacing:0;text-transform:none}
+.sp-body{padding:18px 20px}
+.sp-empty{color:var(--mute);font-size:14px;padding:6px 0}
+
+/* ---- form ---- */
+.sp-in,.sp-ta,.sp-sel{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:500 14px var(--fb);padding:10px 12px;outline:0;transition:border-color .2s}
+.sp-in:focus,.sp-ta:focus,.sp-sel:focus{border-color:var(--red)}
+.sp-ta{resize:vertical;min-height:70px;line-height:1.5}
+.sp-row{display:flex;gap:8px;flex-wrap:wrap}
+.sp-row > *{flex:1 1 140px}
+.sp-lbl{display:block;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--soft);margin:12px 0 6px}
+.sp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:10px 16px;border:1px solid var(--line);color:var(--ink);transition:border-color .2s,background .2s;flex:0 0 auto}
+.sp-btn:hover{border-color:var(--soft)}
+.sp-btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.sp-btn.red:hover{background:var(--red-hi);border-color:var(--red-hi)}
+.sp-btn.sm{padding:6px 10px;font-size:11px}
+.sp-ic{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);border:1px solid transparent;font-size:15px;line-height:1}
+.sp-ic:hover{color:var(--ink);border-color:var(--line)}
+.sp-ic.del:hover{color:var(--red-hi);border-color:rgba(227,18,27,.5)}
+
+/* ---- thông báo ---- */
+.sp-notes{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.sp-note{border-left:3px solid var(--red);background:var(--bg);padding:12px 14px;position:relative}
+.sp-note.pin{border-left-color:#f2ede6}
+.sp-note p{white-space:pre-wrap;font-size:14px;color:#ddd6cc;padding-right:60px}
+.sp-note footer{margin-top:8px;font-size:12px;color:var(--mute)}
+.sp-note footer b{color:var(--soft);font-weight:600}
+.sp-note .acts{position:absolute;top:8px;right:8px;display:flex;gap:2px}
+
+/* ---- bảng việc ---- */
+.sp-board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.sp-col{background:var(--bg);border:1px solid var(--line);min-height:160px}
+.sp-col h3{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;color:var(--soft)}
+.sp-col h3 i{font-style:normal;color:var(--mute)}
+.sp-col[data-s="doing"] h3{color:var(--red-hi)}
+.sp-col[data-s="done"] h3{color:var(--mute)}
+.sp-tasks{display:flex;flex-direction:column;gap:8px;padding:10px}
+.sp-task{background:var(--bg2);border:1px solid var(--line);padding:10px 10px 8px}
+.sp-task b{display:block;font-size:14px;font-weight:600;line-height:1.4}
+.sp-col[data-s="done"] .sp-task b{color:var(--mute);text-decoration:line-through}
+.sp-task small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+.sp-task .acts{display:flex;gap:2px;margin-top:6px;justify-content:flex-end}
+
+/* ---- lối tắt ---- */
+.sp-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sp-links a{display:block;padding:12px 14px;border:1px solid var(--line);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:border-color .2s,color .2s}
+.sp-links a:hover{border-color:var(--red);color:var(--red-hi)}
+
+/* ---- chế tạo ---- */
+.sp-craft{display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
+.sp-benches{display:flex;flex-direction:column}
+.sp-bench{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .2s}
+.sp-bench:last-child{border-bottom:0}
+.sp-bench:hover{background:rgba(242,237,230,.03)}
+.sp-bench.on{background:var(--red-bg);box-shadow:inset 3px 0 0 var(--red)}
+.sp-bench span{flex:1;font-weight:600;font-size:14px}
+.sp-bench i{font-style:normal;font-size:12px;color:var(--mute)}
+.sp-cat{border-bottom:1px solid var(--line)}
+.sp-cat:last-child{border-bottom:0}
+.sp-cat-h{display:flex;align-items:center;gap:2px;padding:12px 10px 8px 14px;background:rgba(242,237,230,.02)}
+.sp-cat-h span{flex:1;font-family:var(--fh);font-size:18px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft)}
+.sp-cat .sp-bench{padding-left:22px;border-bottom:0;border-top:1px solid var(--line)}
+.sp-cat-empty{padding:8px 14px 12px 22px!important;font-size:13px}
+.sp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp-tools .sp-in{flex:1 1 200px;width:auto}
+.sp-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:16px}
+.sp-rc{background:var(--bg);border:1px solid var(--line);padding:14px 16px;position:relative;transition:border-color .2s}
+.sp-rc:hover{border-color:#4a3c3d}
+.sp-rc h4{font-size:16px;font-weight:700;line-height:1.3;padding-right:64px}
+.sp-rc code{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--red-hi)}
+.sp-rc .meta{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:6px 0 10px}
+.sp-rc .meta b{color:var(--soft);font-weight:600}
+.sp-rc ul{list-style:none;margin:0;padding:10px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:4px}
+.sp-rc li{display:flex;justify-content:space-between;font-size:13px}
+.sp-rc li span{color:#ddd6cc}
+.sp-rc li b{color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500}
+.sp-rc .note{font-size:12px;color:var(--mute);margin-top:10px;white-space:pre-wrap}
+.sp-rc .acts{position:absolute;top:10px;right:10px;display:flex;gap:2px}
+
+/* ---- công thức / nguyên liệu ---- */
+.sp-seg{display:inline-flex;border:1px solid var(--line);margin-bottom:18px}
+.sp-seg button{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:11px 20px;color:var(--soft);transition:background .2s,color .2s}
+.sp-seg button + button{border-left:1px solid var(--line)}
+.sp-seg button[aria-selected="true"]{background:var(--red);color:#fff}
+.sp-seg i{font-style:normal;opacity:.7;margin-left:4px}
+.sp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sp-chips button{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:9px 14px;border:1px solid var(--line);color:var(--soft)}
+.sp-chips button:hover{border-color:var(--soft)}
+.sp-chips button[aria-pressed="true"]{border-color:var(--red);color:var(--ink);background:var(--red-bg)}
+.sp-mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sp-mat{background:var(--bg2);border:1px solid var(--line);padding:14px 16px;position:relative}
+.sp-mat .cat{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
+.sp-mat.ban .cat{color:var(--red-hi)}
+.sp-mat h4{font-size:17px;font-weight:700;margin-top:4px;padding-right:56px}
+.sp-mat h4 code{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--red-hi);margin-left:4px}
+.sp-mat .src{font-size:13px;color:#ddd6cc;margin-top:8px}
+.sp-mat .src span{color:var(--mute)}
+.sp-mat .note{font-size:12px;color:var(--mute);margin-top:6px;white-space:pre-wrap}
+.sp-mat .use{font-size:12px;color:var(--mute);margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.sp-mat .use b{color:var(--ink);font-weight:600}
+.sp-mat .acts{position:absolute;top:10px;right:10px;display:flex;gap:2px}
+.sp-missing{border:1px solid rgba(227,18,27,.45);background:var(--red-bg);padding:14px 16px;margin-bottom:16px}
+.sp-missing p{font-size:13px;color:var(--soft);margin-bottom:10px}
+.sp-missing p b{color:var(--ink)}
+.sp-missing div{display:flex;flex-wrap:wrap;gap:6px}
+.sp-missing button{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 10px;border:1px solid rgba(227,18,27,.6);color:var(--ink)}
+.sp-missing button:hover{background:var(--red);border-color:var(--red)}
+.sp-rc li span small{display:block;font-size:11px;color:var(--mute)}
+.sp-rc li span small.miss{color:var(--red-hi)}
+.sp-rc li span code{font-size:11px;color:var(--mute);margin-left:6px}
+.sp-ing-hint{grid-column:1 / -1;font-size:11px;color:var(--mute);margin:-2px 0 4px}
+.sp-ing-hint.miss{color:var(--red-hi)}
+
+/* ---- cửa sổ sửa ---- */
+.sp-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;background:rgba(7,6,6,.75);backdrop-filter:blur(6px);overflow:auto}
+.sp-modal[hidden]{display:none}
+.sp-modal form{width:min(620px,100%);background:var(--bg2);border:1px solid var(--line);position:relative}
+.sp-modal form::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--red)}
+.sp-modal .sp-body{max-height:none}
+.sp-modal footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.sp-ings{display:flex;flex-direction:column;gap:6px}
+.sp-ing{display:grid;grid-template-columns:1fr 110px 28px;gap:6px;align-items:center}
+
+/* ---- đội ngũ ---- */
+.sp-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sp-mem{background:var(--bg2);border:1px solid var(--line);padding:18px;position:relative}
+.sp-mem .role{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red-hi)}
+.sp-mem h4{font-family:var(--fh);font-weight:400;font-size:28px;line-height:1.1;margin-top:6px;text-transform:uppercase;letter-spacing:.5px}
+.sp-mem.vacant h4{color:var(--mute)}
+.sp-mem p{font-size:13px;color:var(--soft);margin-top:8px;white-space:pre-wrap}
+.sp-mem .dc{font-size:12px;color:var(--mute);margin-top:8px}
+.sp-mem .acts{position:absolute;top:10px;right:10px;display:flex;gap:2px}
+
+/* ---- người đăng nhập ---- */
+.sp-me{font-size:12px;color:var(--mute);white-space:nowrap}
+.sp-me b{color:var(--ink);font-weight:700;font-size:14px}
+.sp-me button{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red-hi);margin-left:4px}
+.sp-me button:hover{text-decoration:underline}
+.sp-who{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sp-who button{border:1px solid var(--line);background:var(--bg);padding:14px 6px;font-weight:700;font-size:15px;transition:border-color .2s,background .2s}
+.sp-who button:hover,.sp-who button:focus-visible{border-color:var(--red);background:var(--red-bg)}
+.sp-who button.on{border-color:var(--red);color:var(--red-hi)}
+
+/* ---- hoạt động ---- */
+.sp-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sp-log li{display:flex;gap:12px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);color:#ddd6cc}
+.sp-log li:last-child{border-bottom:0}
+.sp-log li b{color:var(--red-hi);font-weight:700;flex:0 0 auto}
+.sp-log li span{flex:1}
+.sp-log li time{color:var(--mute);font-size:12px;flex:0 0 auto}
+.sp-rc .by,.sp-task .by{font-size:11px;color:var(--mute);margin-top:8px}
+.sp-task .by{margin-top:4px}
+
+@media (max-width:1080px){
+  .sp-grid,.sp-craft{grid-template-columns:1fr}
+  .sp-board{grid-template-columns:1fr}
+}
+@media (max-width:860px){
+  .sp-top .wrap{flex-wrap:wrap;gap:12px}
+  .sp-tabs{order:3;width:100%;margin:0;overflow-x:auto}
+  .sp-sync{display:none}
+  .sp-right{margin-left:auto}
+  .sp-stats{grid-template-columns:repeat(2,1fr)}
+}

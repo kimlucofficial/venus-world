@@ -123,3 +123,43 @@ Mỗi trang nằm trong một thư mục riêng, nên link không cần đuôi `
 - Các file `.html` ở thư mục gốc (`luat.html`, `trangchu.html`, `luat-gang.html`, `hoi-dap.html`…) chỉ còn là trang chuyển hướng cho link cũ — **sửa nội dung trong thư mục**, không sửa các file này.
 - Ảnh, CSS, JS dùng đường dẫn bắt đầu bằng `/assets/...`, nên mở file trực tiếp trên máy sẽ không hiện đủ — chạy thử bằng `python3 -m http.server` rồi vào `localhost:8000`.
 - Thêm trang mới: tạo thư mục `ten-trang/` chứa `index.html` → link `/ten-trang/`.
+
+## 9. Khu vực Staff (bí mật)
+
+- Mở: kéo xuống chân trang (trang chủ hoặc trang luật nào cũng được), **bấm logo Onyx ở chân trang 5 lần liên tiếp** → hiện ô đăng nhập.
+- Đăng nhập xong chọn tên mình (Tý, Lebill, Sonzee, Pika, Lildy, Lynkay, Phát, Voi, Jetray). Mọi thứ ghi lên dashboard tự gắn tên người đó, xem lại ở **Hoạt động gần đây**. Bấm **Đổi** ở góc trên để đổi tên.
+- Nhiều người đăng nhập cùng lúc ở nhiều máy được, không giới hạn.
+- Thêm / bớt tên: sửa `staff` trong `assets/js/config.js`.
+- Đổi mật khẩu: chạy `printf 'taikhoan\nmatkhau' | sha256sum` (tài khoản viết thường), dán mã vào `HASH` ở **2 chỗ**: `assets/js/staff-gate.js` và đầu `staff/index.html`.
+
+Dashboard (`/staff/`):
+- **Tổng quan**: thông báo nội bộ (ghim được), bảng việc Cần làm / Đang làm / Đã xong, hoạt động gần đây, tra luật nhanh.
+- **Chế tạo**:
+  - *Nguyên liệu*: mỗi món ghi thuộc Nghề sạch / Nghề bẩn và lấy từ đâu. Món nào đang dùng trong công thức mà chưa ai khai báo nguồn sẽ hiện ô đỏ để bấm khai báo.
+  - *Công thức*: Danh mục (Nghề sạch, Nghề bẩn, thêm được) → bàn chế tạo → công thức. Mỗi nguyên liệu trong công thức tự hiện nguồn. Món do bàn khác chế ra được nhận là nguyên liệu trung gian.
+  - **Xuất Lua**: ra file theo định dạng `ox_inventory/data/crafting.lua` (tự điền `points` / `zones` của bàn). **Sao lưu / Khôi phục**: file `.json` toàn bộ dữ liệu.
+- **Đội ngũ**: danh sách thành viên, vị trí, phụ trách.
+
+### Dữ liệu dùng chung cả team (Supabase)
+
+Mặc định dữ liệu chỉ lưu trên trình duyệt của từng người. Để cả team thấy chung:
+
+1. Tạo project miễn phí ở supabase.com.
+2. Vào **SQL Editor**, chạy:
+
+```sql
+create table if not exists onyx_staff (
+  key text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table onyx_staff enable row level security;
+create policy "onyx staff read"   on onyx_staff for select using (true);
+create policy "onyx staff insert" on onyx_staff for insert with check (true);
+create policy "onyx staff update" on onyx_staff for update using (true);
+```
+
+3. **Project Settings → API**: copy *Project URL* và *anon public key* vào `supabaseUrl` / `supabaseKey` trong `assets/js/config.js`.
+4. Góc trên dashboard hiện "Dữ liệu: dùng chung cả team" là xong. Người khác sửa thì tự cập nhật sau ~20 giây.
+
+> Lưu ý bảo mật: web tĩnh nên mật khẩu chỉ là lớp che, không phải khoá thật — ai biết đường dẫn `/staff/` và đọc code vẫn mở được trang, và anon key nằm công khai trong `config.js`. Không để thông tin nhạy cảm (mật khẩu, key server, IP admin, dữ liệu cá nhân) trên dashboard. Muốn khoá thật thì bật Cloudflare Access cho đường dẫn `/staff/` và cho bảng Supabase.
