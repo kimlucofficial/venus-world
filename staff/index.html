@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/onyx.css">
 <link rel="stylesheet" href="/assets/css/staff.css">
 </head>
@@ -28,6 +28,9 @@
       <button role="tab" data-tab="home" aria-selected="true">Tổng quan</button>
       <button role="tab" data-tab="craft" aria-selected="false">Chế tạo</button>
       <button role="tab" data-tab="mission" aria-selected="false">Nhiệm vụ</button>
+      <button role="tab" data-tab="trade" aria-selected="false">Thương mại</button>
+      <button role="tab" data-tab="event" aria-selected="false">Sự kiện</button>
+      <button role="tab" data-tab="donate" aria-selected="false">Donate</button>
       <button role="tab" data-tab="team" aria-selected="false">Đội ngũ</button>
     </nav>
     <div class="sp-right">
@@ -186,6 +189,66 @@
     <p class="mm-tip">Bấm + ở nhóm để thêm nhiệm vụ, bấm vào nhiệm vụ để sửa. Cuộn để kéo, Ctrl + cuộn để phóng to. Viền trái: xám = ý tưởng, trắng = đang làm, đỏ = đã có trong game.</p>
   </section>
 
+  <!-- ================= THƯƠNG MẠI ================= -->
+  <section class="sp-pane" id="tab-trade" hidden>
+    <div class="sp-head">
+      <div><h1>Cân bằng <em>thương mại</em></h1><p>Mỗi nguồn kiếm tiền tính ra tiền / giờ, so với mức chuẩn. Panel chỉ đánh giá và gợi ý, không tự đổi giá — team nhập giá tay.</p></div>
+    </div>
+
+    <div class="tr-cfg">
+      <label>Mức chuẩn nghề sạch<input class="sp-in" id="cfBase" type="number" min="0" step="500"><span>$ / giờ / người</span></label>
+      <label>Nghề bẩn được gấp<input class="sp-in" id="cfMul" type="number" min="1" step="0.1"><span>lần (bù rủi ro PD)</span></label>
+      <label>Thu hồi mục tiêu<input class="sp-in" id="cfRec" type="number" min="0" max="100" step="5"><span>% tiền in ra</span></label>
+    </div>
+
+    <div class="sp-stats tr-stats">
+      <div class="sp-stat"><b id="tsIn">0</b><span>Tiền in ra / giờ (toàn server, ước)</span></div>
+      <div class="sp-stat"><b id="tsOut">0</b><span>Tiền thu hồi / giờ</span></div>
+      <div class="sp-stat"><b id="tsRec">0%</b><span id="tsRecL">Tỉ lệ thu hồi</span></div>
+      <div class="sp-stat"><b id="tsBad">0</b><span>Nguồn đang lệch</span></div>
+    </div>
+    <div class="tr-verdict" id="trVerdict"></div>
+
+    <div class="tr-bar">
+      <div class="sp-seg" id="trSeg" role="tablist" aria-label="Thương mại">
+        <button type="button" data-k="sach" aria-selected="true">Thương mại sạch <i></i></button>
+        <button type="button" data-k="ban" aria-selected="false">Thương mại bẩn <i></i></button>
+        <button type="button" data-k="dn" aria-selected="false">Doanh nghiệp <i></i></button>
+        <button type="button" data-k="sink" aria-selected="false">Thu hồi tiền <i></i></button>
+      </div>
+      <button class="sp-btn red" type="button" id="trAdd">+ Thêm</button>
+    </div>
+    <div class="tbl tr-tbl" id="trList"></div>
+    <p class="mm-tip">Bấm vào một dòng để sửa giá, thời gian và xem lý do + gợi ý cân bằng. Số lượng có thể là số lẻ (ví dụ 0,25 = ra 25% số lần).</p>
+  </section>
+
+  <!-- ================= SỰ KIỆN LÂU DÀI ================= -->
+  <section class="sp-pane" id="tab-event" hidden>
+    <div class="sp-head">
+      <div><h1>Sự kiện <em>lâu dài</em></h1><p>Airdrop, Cướp cờ, Audition và Lootbox. Nhập lịch, số người, phần thưởng — panel quy đổi thưởng ra số giờ làm nghề sạch, và tính % trả lại của lootbox.</p></div>
+    </div>
+    <div class="tr-bar">
+      <div class="sp-seg" id="evSeg" role="tablist" aria-label="Sự kiện">
+        <button type="button" data-k="airdrop" aria-selected="true">Airdrop <i></i></button>
+        <button type="button" data-k="cuopco" aria-selected="false">Cướp cờ <i></i></button>
+        <button type="button" data-k="audition" aria-selected="false">Audition <i></i></button>
+        <button type="button" data-k="lootbox" aria-selected="false">Lootbox <i></i></button>
+      </div>
+      <button class="sp-btn red" type="button" id="evAdd">+ Thêm</button>
+    </div>
+    <div class="tbl tr-tbl" id="evList"></div>
+    <p class="mm-tip">Lootbox mở bằng tiền trong game được tính vào "Thu hồi tiền" của tab Thương mại (theo số lượt mở / giờ bạn nhập).</p>
+  </section>
+
+  <!-- ================= DONATE ================= -->
+  <section class="sp-pane" id="tab-donate" hidden>
+    <div class="sp-head">
+      <div><h1>Gói <em>donate</em></h1><p>Gói, giá, nội dung và mức ảnh hưởng gameplay. Gói có lợi thế rõ sẽ bị cảnh báo pay-to-win.</p></div>
+      <button class="sp-btn red" type="button" id="dnAdd">+ Thêm gói</button>
+    </div>
+    <div class="tbl tr-tbl" id="dnList"></div>
+  </section>
+
   <!-- ================= ĐỘI NGŨ ================= -->
   <section class="sp-pane" id="tab-team" hidden>
     <div class="sp-head">
@@ -260,6 +323,120 @@
       <label class="sp-lbl" for="msNote">Ghi chú</label><textarea class="sp-ta" id="msNote" name="note" placeholder="Điều kiện mở, giới hạn…"></textarea>
     </div>
     <footer><button class="sp-btn" type="button" id="msDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ nguồn tiền -->
+<div class="sp-modal" id="trModal" hidden>
+  <form id="trForm" autocomplete="off" style="width:min(760px,100%)">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="trTitle">Nguồn tiền</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div style="flex:2 1 260px"><label class="sp-lbl" for="trTen">Tên</label><input class="sp-in" id="trTen" name="ten" required></div>
+        <div><label class="sp-lbl" for="trKind">Mục</label><select class="sp-sel" id="trKind" name="kind"><option value="sach">Thương mại sạch</option><option value="ban">Thương mại bẩn</option><option value="dn">Doanh nghiệp</option></select></div>
+        <div><label class="sp-lbl" for="trSrc">Tiền đến từ</label><select class="sp-sel" id="trSrc" name="src"><option value="he-thong">NPC / hệ thống (in tiền mới)</option><option value="nguoi-choi">Người chơi khác (chỉ chuyển tay)</option></select></div>
+      </div>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="trSec">1 vòng mất (giây)</label><input class="sp-in" id="trSec" name="sec" type="number" min="1" step="any" required></div>
+        <div><label class="sp-lbl" for="trOver">Đi lại / đi bán thêm (%)</label><input class="sp-in" id="trOver" name="over" type="number" min="0" step="1"></div>
+        <div><label class="sp-lbl" for="trCd">Cooldown (phút)</label><input class="sp-in" id="trCd" name="cd" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="trShare">Chia cho (người)</label><input class="sp-in" id="trShare" name="share" type="number" min="1" step="1"></div>
+        <div><label class="sp-lbl" for="trNguoi">Số người làm cùng lúc (ước)</label><input class="sp-in" id="trNguoi" name="nguoi" type="number" min="0" step="1"></div>
+      </div>
+      <label class="sp-lbl">Thu mỗi vòng <span class="tr-h">(tên · giá · số lượng trung bình)</span></label>
+      <div class="sp-ings" id="trOuts"></div>
+      <button class="sp-btn sm" type="button" data-addrow="trOuts" style="margin-top:8px">+ Dòng thu</button>
+      <label class="sp-lbl">Chi mỗi vòng <span class="tr-h">(mồi, dụng cụ hao mòn, nguyên liệu nhập…)</span></label>
+      <div class="sp-ings" id="trCosts"></div>
+      <button class="sp-btn sm" type="button" data-addrow="trCosts" style="margin-top:8px">+ Dòng chi</button>
+      <label class="sp-lbl" for="trNote">Ghi chú</label><textarea class="sp-ta" id="trNote" name="note"></textarea>
+      <div class="tr-an" id="trAn"></div>
+    </div>
+    <footer><button class="sp-btn" type="button" id="trDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ thu hồi tiền -->
+<div class="sp-modal" id="skModal" hidden>
+  <form id="skForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="skTitle">Thu hồi tiền</h2></div>
+    <div class="sp-body">
+      <label class="sp-lbl" for="skTen">Khoản thu hồi</label><input class="sp-in" id="skTen" name="ten" placeholder="Mua mồi, sửa xe, phạt PD, phí garage…" required>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="skPrice">Giá mỗi lần ($)</label><input class="sp-in" id="skPrice" name="price" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="skPerH">Số lần / giờ / người</label><input class="sp-in" id="skPerH" name="perH" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="skNguoi">Số người chịu (ước)</label><input class="sp-in" id="skNguoi" name="nguoi" type="number" min="0" step="1"></div>
+      </div>
+      <label class="sp-lbl" for="skNote">Ghi chú</label><textarea class="sp-ta" id="skNote" name="note"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" id="skDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ sự kiện -->
+<div class="sp-modal" id="atModal" hidden>
+  <form id="atForm" autocomplete="off" style="width:min(760px,100%)">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="atTitle">Sự kiện</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div style="flex:2 1 240px"><label class="sp-lbl" for="atTen">Tên</label><input class="sp-in" id="atTen" name="ten" required></div>
+        <div><label class="sp-lbl" for="atType">Loại</label><select class="sp-sel" id="atType" name="type"><option value="airdrop">Airdrop</option><option value="cuopco">Cướp cờ</option><option value="audition">Audition</option></select></div>
+      </div>
+      <div class="sp-row">
+        <div style="flex:2 1 220px"><label class="sp-lbl" for="atLich">Lịch mở</label><input class="sp-in" id="atLich" name="lich" placeholder="20:00 mỗi ngày, admin mở tay…"></div>
+        <div><label class="sp-lbl" for="atPerDay">Số lần / ngày</label><input class="sp-in" id="atPerDay" name="perDay" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="atPlayers">Người tham gia</label><input class="sp-in" id="atPlayers" name="players" type="number" min="0" step="1"></div>
+        <div><label class="sp-lbl" for="atWinners">Người nhận thưởng</label><input class="sp-in" id="atWinners" name="winners" type="number" min="1" step="1"></div>
+      </div>
+      <label class="sp-lbl">Phần thưởng mỗi lần <span class="tr-h">(tên · số lượng · giá trị 1 cái, quy ra $)</span></label>
+      <div class="sp-ings" id="atRw"></div>
+      <button class="sp-btn sm" type="button" id="atAddRw" style="margin-top:8px">+ Phần thưởng</button>
+      <label class="sp-lbl" for="atNote">Ghi chú / luật</label><textarea class="sp-ta" id="atNote" name="note"></textarea>
+      <div class="tr-an" id="atAn"></div>
+    </div>
+    <footer><button class="sp-btn" type="button" id="atDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ gacha -->
+<div class="sp-modal" id="gaModal" hidden>
+  <form id="gaForm" autocomplete="off" style="width:min(760px,100%)">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="gaTitle">Gacha</h2></div>
+    <div class="sp-body">
+      <div class="sp-row">
+        <div style="flex:2 1 240px"><label class="sp-lbl" for="gaTen">Tên lootbox</label><input class="sp-in" id="gaTen" name="ten" required></div>
+        <div><label class="sp-lbl" for="gaType">Loại</label><select class="sp-sel" id="gaType" name="type"><option value="donate">Gacha đồ donate</option><option value="nl">Gacha nguyên liệu</option><option value="xe">Gacha xe</option></select></div>
+      </div>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="gaPrice">Giá 1 lần mở</label><input class="sp-in" id="gaPrice" name="price" type="number" min="0" step="any"></div>
+        <div><label class="sp-lbl" for="gaCur">Trả bằng</label><select class="sp-sel" id="gaCur" name="cur"><option value="tien">Tiền trong game ($)</option><option value="coin">Coin donate</option><option value="item">Vật phẩm / vé</option></select></div>
+        <div><label class="sp-lbl" for="gaOpens">Lượt mở / giờ toàn server (ước)</label><input class="sp-in" id="gaOpens" name="opens" type="number" min="0" step="any"></div>
+      </div>
+      <label class="sp-lbl">Giải thưởng <span class="tr-h">(tên · tỉ lệ % · giá trị ước tính, cùng đơn vị với giá mở)</span></label>
+      <div class="sp-ings" id="gaPrizes"></div>
+      <button class="sp-btn sm" type="button" id="gaAddPrize" style="margin-top:8px">+ Giải thưởng</button>
+      <label class="sp-lbl" for="gaNote">Ghi chú</label><textarea class="sp-ta" id="gaNote" name="note"></textarea>
+      <div class="tr-an" id="gaAn"></div>
+    </div>
+    <footer><button class="sp-btn" type="button" id="gaDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ gói donate -->
+<div class="sp-modal" id="dnModal" hidden>
+  <form id="dnForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="dnTitle">Gói donate</h2></div>
+    <div class="sp-body">
+      <label class="sp-lbl" for="dnTen">Tên gói</label><input class="sp-in" id="dnTen" name="ten" required>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="dnPrice">Giá (VNĐ)</label><input class="sp-in" id="dnPrice" name="price" type="number" min="0" step="1000"></div>
+        <div><label class="sp-lbl" for="dnKind">Loại</label><select class="sp-sel" id="dnKind" name="kind"><option>Trang phục</option><option>Xe</option><option>Coin</option><option>Battle pass / VIP</option><option>Khác</option></select></div>
+        <div><label class="sp-lbl" for="dnImpact">Ảnh hưởng gameplay</label><select class="sp-sel" id="dnImpact" name="impact"><option value="cos">Chỉ ngoại hình</option><option value="light">Có lợi thế nhẹ</option><option value="strong">Lợi thế rõ (đánh nhau, kiếm tiền)</option></select></div>
+      </div>
+      <label class="sp-lbl" for="dnContent">Nội dung gói</label><textarea class="sp-ta" id="dnContent" name="content" placeholder="Mỗi dòng một món"></textarea>
+      <label class="sp-lbl" for="dnNote">Ghi chú</label><textarea class="sp-ta" id="dnNote" name="note"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" id="dnDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
   </form>
 </div>
 

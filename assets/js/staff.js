@@ -44,6 +44,12 @@
       items: []
     },
     meta: { seeds: [] },
+    events: { acts: [
+      { id: 'ev-airdrop', type: 'airdrop', ten: 'Airdrop', lich: '', perDay: 0, players: 0, winners: 3, rewards: [{ name: 'Hòm Airdrop', qty: 1, value: 0 }], note: 'Một thế giới, tự chia đội 3 người, đội còn lại cuối cùng mới được loot. Revive trong trận, F9 để rời.' },
+      { id: 'ev-cuopco', type: 'cuopco', ten: 'Cướp cờ', lich: '', perDay: 0, players: 0, winners: 0, rewards: [{ name: 'Hòm Cướp Cờ', qty: 1, value: 0 }], note: '2 đội giành cờ. Phần thưởng là Hòm Cướp Cờ (mở qua gacha).' },
+      { id: 'ev-audition', type: 'audition', ten: 'Audition — nhảy nhịp điệu', lich: '', perDay: 0, players: 0, winners: 1, rewards: [{ name: 'Phần thưởng (nhập)', qty: 1, value: 0 }], note: 'Mở qua F9, sảnh tạo phòng.' }
+    ], gachas: [], packs: [] },
+    trade: window.ONYX_TRADE_DEFAULT || { cfg: { base: 15000, mul: 1.5, recover: 70 }, items: [], sinks: [] },
     team: (CFG.staff || []).map(function(n, i){ return { id: 't' + (i + 1), name: n, role: 'Staff', dc: '', note: '' }; }),
     log: []
   };
@@ -178,6 +184,8 @@
     $$('.sp-pane').forEach(function(p){ p.hidden = p.id !== 'tab-' + name; });
     if (name === 'craft' && DB.crafting) renderMap();
     if (name === 'mission' && DB.missions) missionMap.render();
+    if (name === 'trade' && DB.trade) renderTrade();
+    if ((name === 'event' || name === 'donate') && DB.events) renderEvents();
     try { sessionStorage.setItem('onyx-staff-tab', name); } catch(e){}
   }
   tabs.forEach(function(b){ b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); }); });
@@ -561,7 +569,7 @@
   });
 
   /* ---------- Công thức / Nguyên liệu ---------- */
-  var segBtns = $$('.sp-seg button');
+  var segBtns = $$('#tab-craft .sp-seg button[data-view]');
   function showView(v){
     segBtns.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === v); });
     $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map';
@@ -836,7 +844,7 @@
   /* ---------- nhánh Nguồn nguyên liệu: Nghề sạch / bẩn → nghề → món ---------- */
   function srcBranch(){
     var list = mats();
-    return { key: 'g:nguon', type: 'group', title: 'Nguồn nguyên liệu', sub: list.length + ' món', fold: 1, find: 'nguon nguyen lieu', kids: srcs().map(function(x){
+    return { key: 'g:nguon', type: 'group', title: 'Nguyên liệu', sub: list.length + ' món · theo nghề', fold: 1, find: 'nguon nguyen lieu', kids: srcs().map(function(x){
       var mine = list.filter(function(m){ return m.cat === x.id; }), jobs = [];
       mine.forEach(function(m){ var j = m.job || 'Chưa ghi nghề'; if (jobs.indexOf(j) < 0) jobs.push(j); });
       return { key: 's:' + x.id, type: 'cat', title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1, find: x.ten,
@@ -951,6 +959,387 @@
     closeModal(msModal);
   });
 
+  /* ================= THƯƠNG MẠI ================= */
+  /* Chỉ tính toán và gợi ý — không tự đổi giá. Tiền / giờ = (thu − chi mỗi vòng) × số vòng / giờ ÷ số người chia. */
+  var money = function(n){ n = Math.round(n || 0); return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi-VN') + '$'; };
+  var num = function(n){ return (Math.round(n * 1000) / 1000).toLocaleString('vi-VN'); };
+  var trKind = 'sach';
+  function TR(){
+    var t = DB.trade || (DB.trade = clone(DEFAULTS.trade));
+    t.cfg = t.cfg || clone(DEFAULTS.trade.cfg); t.items = t.items || []; t.sinks = t.sinks || [];
+    return t;
+  }
+  function analyze(e){
+    var cfg = TR().cfg, base = +cfg.base || 1, mul = +cfg.mul || 1;
+    var rev = 0, cost = 0, noPrice = !e.outs.length;
+    e.outs.forEach(function(o){ rev += (+o.price || 0) * (+o.qty || 0); if (!(+o.price > 0)) noPrice = true; });
+    e.costs.forEach(function(c){ cost += (+c.price || 0) * (+c.qty || 0); });
+    var noCostPrice = e.costs.some(function(c){ return !(+c.price > 0) && (+c.qty > 0); });
+    var cyc = (+e.sec || 1) * (1 + (+e.over || 0) / 100);
+    var cdSec = (+e.cd || 0) * 60, limited = cdSec > cyc; if (limited) cyc = cdSec;
+    var perCycH = 3600 / cyc, share = Math.max(1, +e.share || 1);
+    var profit = rev - cost, perH = profit * perCycH / share, revH = rev * perCycH, costH = cost * perCycH;
+    var target = e.kind === 'ban' ? base * mul : base, r = perH / target;
+    var st, label, verdict;
+    if (rev <= 0){ st = 'na'; label = 'Chưa nhập giá'; verdict = 'Chưa đủ số liệu'; }
+    else if (r > 2){ st = 'bad'; label = 'Quá cao'; verdict = 'Không nên để vậy'; }
+    else if (r > 1.25){ st = 'warn'; label = 'Cao'; verdict = 'Nên chỉnh giảm'; }
+    else if (r >= .8){ st = 'ok'; label = 'Cân bằng'; verdict = 'Nên giữ'; }
+    else if (r >= .5){ st = 'low'; label = 'Thấp'; verdict = 'Nên chỉnh tăng'; }
+    else { st = 'low'; label = 'Quá thấp'; verdict = 'Không nên để vậy'; }
+    var dev = Math.round((r - 1) * 100), why = [], fix = [];
+    var nguoi = +e.nguoi || 0, sys = e.src !== 'nguoi-choi';
+    if (rev > 0){
+      why.push('Mỗi người kiếm khoảng <b>' + money(perH) + '/giờ</b>, bằng <b>' + Math.round(r * 100) + '%</b> mức chuẩn ' + money(target) + (e.kind === 'ban' ? ' (nghề bẩn được gấp ' + mul + ' lần vì có rủi ro PD)' : '') + '.');
+      why.push('1 vòng tính cả đi lại mất ~' + Math.round(cyc) + ' giây' + (limited ? ' (bị giới hạn bởi cooldown ' + e.cd + ' phút)' : '') + ' → ' + num(perCycH) + ' vòng/giờ' + (share > 1 ? ', chia ' + share + ' người' : '') + '.');
+      if (sys && nguoi) why.push('Với ~' + nguoi + ' người làm cùng lúc, nguồn này in ra khoảng <b>' + money(revH * nguoi / share) + '/giờ</b> tiền mới vào server.');
+      if (!sys) why.push('Tiền đến từ người chơi khác nên <b>không in thêm tiền</b>, chỉ chuyển tay. Phần nguyên liệu nhập từ NPC là tiền bị thu hồi, tốt cho kinh tế.');
+      if (sys && cost <= 0) why.push('Không có chi phí mỗi vòng: 100% số tiền làm ra là tiền mới, không thu lại được gì.');
+      else if (sys && rev > 0) why.push('Chi phí mỗi vòng thu hồi lại ' + Math.round(cost / rev * 100) + '% số tiền làm ra.');
+      if (noPrice) why.push('Một số dòng thu chưa có giá — kết quả đang thấp hơn thực tế.');
+      if (noCostPrice) why.push('Một số dòng chi chưa có giá — nhập giá để tính đúng phần thu hồi.');
+      if (r > 1.25){
+        var down = Math.round((1 - 1 / r) * 100);
+        fix.push('Giảm giá bán khoảng <b>' + down + '%</b> (nhân giá hiện tại với ' + (1 / r).toFixed(2).replace('.', ',') + ') để về mức chuẩn.');
+        fix.push('Hoặc kéo dài 1 vòng lên khoảng <b>' + Math.round(cyc * r) + ' giây</b> (thêm thời gian xử lý, đi xa hơn).');
+        if (!limited) fix.push('Hoặc thêm cooldown khoảng <b>' + Math.max(1, Math.round(cyc * r / 60)) + ' phút</b> giữa các lượt.');
+        fix.push('Hoặc thêm chi phí mỗi vòng khoảng <b>' + money(profit - profit / r) + '</b> (phí, độ bền dụng cụ, nguyên liệu) để thu hồi lại tiền.');
+        fix.push('Đổi một phần tiền thưởng thành nguyên liệu dùng ở Chế tạo, để tiền không vào thẳng túi người chơi.');
+      } else if (r < .8 && rev > 0){
+        var up = Math.round((1 / r - 1) * 100);
+        fix.push('Tăng giá bán khoảng <b>' + up + '%</b> (nhân giá hiện tại với ' + (1 / r).toFixed(2).replace('.', ',') + ').');
+        fix.push('Hoặc rút 1 vòng còn khoảng <b>' + Math.max(1, Math.round(cyc * r)) + ' giây</b> (dụng cụ cấp cao nhanh hơn, máy xử lý nhanh hơn).');
+        fix.push('Hoặc cho ra thêm món hiếm có giá trị ở Chế tạo, để nghề có lý do để làm ngoài tiền.');
+      } else if (rev > 0) fix.push('Giữ nguyên. Chỉ cần theo dõi giá chợ sau khi mở server.');
+    } else fix.push('Nhập giá bán cho các dòng thu để panel tính được.');
+    return { rev: rev, cost: cost, profit: profit, perH: perH, revH: revH, costH: costH, r: r, st: st, label: label, verdict: verdict, dev: dev, why: why, fix: fix, cyc: cyc, target: target, share: share, sys: sys };
+  }
+  function economy(){
+    var T = TR(), inH = 0, outH = 0, bad = 0;
+    T.items.forEach(function(e){
+      var a = analyze(e), n = +e.nguoi || 0;
+      if (a.sys) inH += a.revH / a.share * n;
+      outH += a.costH / a.share * n;
+      if (a.st === 'bad' || a.st === 'warn' || (a.st === 'low' && a.label === 'Quá thấp')) bad++;
+    });
+    T.sinks.forEach(function(k){ outH += (+k.price || 0) * (+k.perH || 0) * (+k.nguoi || 0); });
+    ((DB.events && DB.events.gachas) || []).forEach(function(g){ if (g.cur === 'tien') outH += (+g.price || 0) * (+g.opens || 0); });
+    return { inH: inH, outH: outH, rec: inH ? outH / inH * 100 : 0, bad: bad };
+  }
+  function renderTrade(){
+    if (!DB.trade) return;
+    var T = TR(), cfg = T.cfg;
+    ['cfBase', 'cfMul', 'cfRec'].forEach(function(id, i){ var el = $('#' + id); if (doc.activeElement !== el) el.value = [cfg.base, cfg.mul, cfg.recover][i]; });
+    var E = economy();
+    $('#tsIn').textContent = money(E.inH); $('#tsOut').textContent = money(E.outH);
+    $('#tsRec').textContent = Math.round(E.rec) + '%'; $('#tsRecL').textContent = 'Tỉ lệ thu hồi (mục tiêu ' + cfg.recover + '%)';
+    $('#tsBad').textContent = E.bad;
+    var v = $('#trVerdict'), goal = +cfg.recover || 0;
+    if (!E.inH){ v.className = 'tr-verdict'; v.innerHTML = 'Chưa có nguồn nào có giá để tính.'; }
+    else if (E.rec < goal * .6){ v.className = 'tr-verdict bad'; v.innerHTML = '<b>Thu hồi quá ít (' + Math.round(E.rec) + '% / mục tiêu ' + goal + '%).</b> Mỗi giờ server dư ra khoảng ' + money(E.inH - E.outH) + ' — tiền sẽ mất giá nhanh. Cần thêm khoản thu hồi ở mục "Thu hồi tiền" hoặc giảm các nguồn đang đỏ.'; }
+    else if (E.rec < goal){ v.className = 'tr-verdict warn'; v.innerHTML = '<b>Thu hồi còn thiếu (' + Math.round(E.rec) + '% / ' + goal + '%).</b> Cần thu thêm khoảng ' + money(E.inH * goal / 100 - E.outH) + '/giờ để đạt mục tiêu.'; }
+    else { v.className = 'tr-verdict ok'; v.innerHTML = '<b>Thu hồi đạt mục tiêu (' + Math.round(E.rec) + '%).</b> Tiền in ra và tiền thu lại đang cân.'; }
+
+    var cnt = { sach: 0, ban: 0, dn: 0, sink: T.sinks.length };
+    T.items.forEach(function(e){ cnt[e.kind] = (cnt[e.kind] || 0) + 1; });
+    $$('#trSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === trKind); $('i', b).textContent = cnt[k] || 0; });
+
+    var box = $('#trList');
+    if (trKind === 'sink'){
+      var gs = ((DB.events && DB.events.gachas) || []).filter(function(g){ return g.cur === 'tien' && +g.price > 0; });
+      box.innerHTML = (T.sinks.length || gs.length) ? '<table><thead><tr><th>Khoản thu hồi</th><th class="n">Giá / lần</th><th class="n">Lần / giờ / người</th><th class="n">Số người</th><th class="n">Thu hồi / giờ</th></tr></thead><tbody>'
+        + T.sinks.map(function(k){ var h = (+k.price || 0) * (+k.perH || 0) * (+k.nguoi || 0);
+          return '<tr class="row" data-sk="' + esc(k.id) + '"><td><b>' + esc(k.ten) + '</b>' + (k.note ? '<small>' + esc(k.note) + '</small>' : '') + '</td><td class="n">' + (+k.price > 0 ? money(k.price) : '<span class="chip na">Nhập giá</span>') + '</td><td class="n">' + num(+k.perH || 0) + '</td><td class="n">' + (+k.nguoi || 0) + '</td><td class="n"><b>' + money(h) + '</b></td></tr>'; }).join('')
+        + gs.map(function(g){ return '<tr><td><b>Gacha: ' + esc(g.ten) + '</b><small>Tự lấy từ tab Sự kiện</small></td><td class="n">' + money(g.price) + '</td><td class="n" colspan="2">' + num(+g.opens || 0) + ' lượt / giờ (toàn server)</td><td class="n"><b>' + money((+g.price || 0) * (+g.opens || 0)) + '</b></td></tr>'; }).join('')
+        + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có khoản thu hồi nào.</p>';
+      return;
+    }
+    var list = T.items.filter(function(e){ return e.kind === trKind; });
+    box.innerHTML = list.length ? '<table><thead><tr><th>Nguồn</th><th class="n">1 vòng</th><th class="n">Thu / vòng</th><th class="n">Chi / vòng</th><th class="n">Lãi / giờ / người</th><th>So với chuẩn</th><th>Đánh giá</th></tr></thead><tbody>'
+      + list.map(function(e){
+        var a = analyze(e), w = Math.min(100, a.r / 3 * 100), col = { ok: '#7fe08a', warn: '#e8a24a', bad: 'var(--red)', low: '#9fb4d8', na: '#3a3132' }[a.st];
+        return '<tr class="row" data-tr="' + esc(e.id) + '"><td><b>' + esc(e.ten) + '</b><small>' + esc(e.job || '') + (e.src === 'nguoi-choi' ? ' · tiền từ người chơi' : '') + (+e.cd ? ' · cooldown ' + e.cd + ' phút' : '') + '</small></td>'
+          + '<td class="n">' + Math.round(a.cyc) + ' giây</td><td class="n">' + money(a.rev) + '</td><td class="n">' + (a.cost ? money(a.cost) : '—') + '</td>'
+          + '<td class="n"><b>' + (a.rev > 0 ? money(a.perH) : '—') + '</b></td>'
+          + '<td><div class="tr-meter" title="Vạch giữa = 100% mức chuẩn, vùng xanh = 80–125%"><em style="left:' + (80 / 3) + '%;width:' + (45 / 3) + '%"></em><i style="width:' + w + '%;background:' + col + '"></i><u style="left:33.33%"></u></div><small>' + (a.rev > 0 ? (a.dev > 0 ? '+' : '') + a.dev + '% so với chuẩn' : 'chưa tính được') + '</small></td>'
+          + '<td><span class="chip ' + a.st + '">' + a.label + '</span><small>' + a.verdict + '</small></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có nguồn nào trong mục này. Bấm + Thêm.</p>';
+  }
+  $('#trSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; trKind = b.getAttribute('data-k'); renderTrade(); });
+  ['cfBase', 'cfMul', 'cfRec'].forEach(function(id, i){
+    $('#' + id).addEventListener('change', function(){
+      var v = +this.value; if (!(v >= 0)) return;
+      var key = ['base', 'mul', 'recover'][i], lbl = ['mức chuẩn nghề sạch', 'hệ số nghề bẩn', 'thu hồi mục tiêu'][i];
+      mutate('trade', function(){ TR().cfg[key] = v; }, 'đổi ' + lbl + ' thành ' + v.toLocaleString('vi-VN'));
+    });
+  });
+
+  /* ---------- sửa nguồn tiền ---------- */
+  var trModal = $('#trModal'), trForm = $('#trForm'), trId = null;
+  function trRow(boxId, r){
+    var d = doc.createElement('div'); d.className = 'sp-ing';
+    d.innerHTML = '<input class="sp-in" placeholder="Tên" value="' + esc(r ? r.name : '') + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Giá $" value="' + esc(r && +r.price ? r.price : '') + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Số lượng" value="' + esc(r ? r.qty : 1) + '">'
+      + '<button class="sp-ic del" type="button" aria-label="Bỏ dòng">×</button>';
+    $('button', d).addEventListener('click', function(){ d.remove(); liveAn(); });
+    $$('input', d).forEach(function(i){ i.addEventListener('input', liveAn); });
+    $('#' + boxId).appendChild(d);
+  }
+  $$('[data-addrow]').forEach(function(b){ b.addEventListener('click', function(){ trRow(b.getAttribute('data-addrow')); }); });
+  function readRows(boxId){ return $$('#' + boxId + ' .sp-ing').map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), price: +i[1].value || 0, qty: +i[2].value || 0 }; }).filter(function(x){ return x.name; }); }
+  function readTr(){
+    return { ten: trForm.ten.value.trim(), kind: trForm.kind.value, src: trForm.src.value, sec: +trForm.sec.value || 1, over: +trForm.over.value || 0, cd: +trForm.cd.value || 0,
+      share: Math.max(1, +trForm.share.value || 1), nguoi: +trForm.nguoi.value || 0, note: trForm.note.value.trim(), outs: readRows('trOuts'), costs: readRows('trCosts') };
+  }
+  function liveAn(){
+    var a = analyze(readTr());
+    $('#trAn').innerHTML = '<div class="tr-top"><span class="big">' + (a.rev > 0 ? money(a.perH) : '—') + '</span><span>/ giờ / người</span><span class="chip ' + a.st + '">' + a.label + '</span><b>' + a.verdict + '</b>'
+      + (a.rev > 0 ? '<span>' + (a.dev > 0 ? '+' : '') + a.dev + '% so với chuẩn ' + money(a.target) + '</span>' : '') + '</div>'
+      + (a.why.length ? '<h5>Vì sao</h5><ul>' + a.why.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' : '')
+      + '<h5>Đề xuất</h5><ul>' + a.fix.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
+  }
+  ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi'].forEach(function(n){ trForm[n].addEventListener('input', liveAn); });
+  function openTr(e){
+    trId = e ? e.id : null;
+    $('#trTitle').textContent = e ? 'Sửa nguồn tiền' : 'Nguồn tiền mới';
+    e = e || { ten: '', kind: trKind === 'sink' ? 'sach' : trKind, src: trKind === 'dn' ? 'nguoi-choi' : 'he-thong', sec: 60, over: 10, cd: 0, share: 1, nguoi: 5, note: '', outs: [{ name: '', price: 0, qty: 1 }], costs: [] };
+    ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi', 'note'].forEach(function(n){ trForm[n].value = e[n] == null ? '' : e[n]; });
+    $('#trOuts').innerHTML = ''; $('#trCosts').innerHTML = '';
+    e.outs.forEach(function(r){ trRow('trOuts', r); }); e.costs.forEach(function(r){ trRow('trCosts', r); });
+    $('#trDel').hidden = !trId; liveAn(); openModal(trModal);
+  }
+  trForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var d = readTr(); if (!d.ten) return; d.by = ME; d.at = Date.now();
+    var id = trId, a = analyze(d);
+    mutate('trade', function(){ var T = TR(); if (id){ T.items.forEach(function(x, i){ if (x.id === id){ d.id = id; T.items[i] = d; } }); } else { d.id = uid(); T.items.push(d); } },
+      (id ? 'sửa' : 'thêm') + ' nguồn tiền "' + d.ten + '"' + (a.rev > 0 ? ' (' + money(a.perH) + '/giờ, ' + a.label.toLowerCase() + ')' : ''));
+    trKind = d.kind; closeModal(trModal);
+  });
+  $('#trDel').addEventListener('click', function(){
+    var id = trId, e = TR().items.filter(function(x){ return x.id === id; })[0]; if (!e || !confirm('Xoá nguồn "' + e.ten + '"?')) return;
+    mutate('trade', function(){ var T = TR(); T.items = T.items.filter(function(x){ return x.id !== id; }); }, 'xoá nguồn tiền "' + e.ten + '"'); closeModal(trModal);
+  });
+
+  /* ---------- thu hồi tiền ---------- */
+  var skModal = $('#skModal'), skForm = $('#skForm'), skId = null;
+  function openSk(k){
+    skId = k ? k.id : null; $('#skTitle').textContent = k ? 'Sửa khoản thu hồi' : 'Khoản thu hồi mới';
+    k = k || { ten: '', price: '', perH: 1, nguoi: 10, note: '' };
+    ['ten', 'price', 'perH', 'nguoi', 'note'].forEach(function(n){ skForm[n].value = k[n] == null ? '' : (n === 'price' && !+k[n] ? '' : k[n]); });
+    $('#skDel').hidden = !skId; openModal(skModal);
+  }
+  skForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var d = { ten: skForm.ten.value.trim(), price: +skForm.price.value || 0, perH: +skForm.perH.value || 0, nguoi: +skForm.nguoi.value || 0, note: skForm.note.value.trim(), by: ME, at: Date.now() };
+    if (!d.ten) return; var id = skId;
+    mutate('trade', function(){ var T = TR(); if (id){ T.sinks.forEach(function(x, i){ if (x.id === id){ d.id = id; T.sinks[i] = d; } }); } else { d.id = uid(); T.sinks.push(d); } }, (id ? 'sửa' : 'thêm') + ' khoản thu hồi "' + d.ten + '"');
+    closeModal(skModal);
+  });
+  $('#skDel').addEventListener('click', function(){
+    var id = skId, k = TR().sinks.filter(function(x){ return x.id === id; })[0]; if (!k || !confirm('Xoá khoản "' + k.ten + '"?')) return;
+    mutate('trade', function(){ var T = TR(); T.sinks = T.sinks.filter(function(x){ return x.id !== id; }); }, 'xoá khoản thu hồi "' + k.ten + '"'); closeModal(skModal);
+  });
+  $('#trList').addEventListener('click', function(e){
+    var r = e.target.closest('tr.row'); if (!r) return;
+    var T = TR();
+    if (r.hasAttribute('data-sk')){ var k = T.sinks.filter(function(x){ return x.id === r.getAttribute('data-sk'); })[0]; if (k) openSk(k); return; }
+    var it = T.items.filter(function(x){ return x.id === r.getAttribute('data-tr'); })[0]; if (it) openTr(clone(it));
+  });
+  $('#trAdd').addEventListener('click', function(){ if (trKind === 'sink') openSk(null); else openTr(null); });
+
+  /* ================= SỰ KIỆN: GACHA + DONATE ================= */
+  var evKind = 'airdrop';
+  function EV(){ var e = DB.events || (DB.events = clone(DEFAULTS.events)); e.gachas = e.gachas || []; e.packs = e.packs || []; if (!e.acts) e.acts = clone(DEFAULTS.events.acts); return e; }
+  var ACT_NAME = { airdrop: 'Airdrop', cuopco: 'Cướp cờ', audition: 'Audition' };
+  var GA_NAME = { donate: 'Đồ donate', nl: 'Nguyên liệu', xe: 'Xe' };
+  function actAn(a){
+    var base = +((DB.trade && DB.trade.cfg && DB.trade.cfg.base) || 15000), total = 0, noVal = !a.rewards.length, why = [], fix = [];
+    a.rewards.forEach(function(r){ total += (+r.qty || 0) * (+r.value || 0); if (!(+r.value > 0)) noVal = true; });
+    var win = Math.max(1, +a.winners || 1), per = total / win, hrs = per / base, day = total * (+a.perDay || 0), st, label;
+    if (total <= 0){ st = 'na'; label = 'Chưa nhập giá trị'; fix.push('Nhập giá trị quy ra $ cho từng phần thưởng (giá bán chợ hoặc giá trị ước tính).'); return { total: total, per: per, hrs: hrs, day: day, st: st, label: label, why: why, fix: fix }; }
+    if (hrs > 6){ st = 'bad'; label = 'Quá cao'; } else if (hrs > 3){ st = 'warn'; label = 'Cao'; } else if (hrs >= .5){ st = 'ok'; label = 'Ổn'; } else { st = 'low'; label = 'Thấp'; }
+    why.push('Mỗi lần trao tổng <b>' + money(total) + '</b>' + (win > 1 ? ', chia ' + win + ' người → mỗi người <b>' + money(per) + '</b>' : '') + '.');
+    why.push('Bằng khoảng <b>' + (Math.round(hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ</b> làm nghề sạch ở mức chuẩn ' + money(base) + '/giờ.');
+    if (+a.perDay) why.push('Mở ' + num(+a.perDay) + ' lần/ngày → mỗi ngày đưa ra khoảng <b>' + money(day) + '</b> giá trị.');
+    if (+a.players && +a.winners) why.push('Tỉ lệ thắng ~' + Math.round(Math.min(1, win / +a.players) * 100) + '% (' + win + '/' + a.players + ' người).');
+    if (noVal) why.push('Có phần thưởng chưa nhập giá trị — kết quả đang thấp hơn thực tế.');
+    if (st === 'bad' || st === 'warn'){ fix.push('Giảm phần thưởng khoảng ' + Math.round((1 - 3 / hrs) * 100) + '% để về mức ~3 giờ làm nghề.'); fix.push('Hoặc đổi một phần thưởng thành nguyên liệu Chế tạo / hòm lootbox thay vì đồ bán được tiền ngay.'); fix.push('Hoặc giảm số lần mở mỗi ngày.'); }
+    else if (st === 'low'){ fix.push('Thưởng chưa tới 30 phút làm nghề — người chơi ít lý do tham gia. Tăng phần thưởng hoặc thêm món hiếm.'); }
+    else fix.push('Giữ nguyên. Sự kiện có rủi ro / cạnh tranh nên thưởng 0,5–3 giờ làm nghề là hợp lý.');
+    return { total: total, per: per, hrs: hrs, day: day, st: st, label: label, why: why, fix: fix };
+  }
+  var unit = function(g){ return g.cur === 'tien' ? '$' : (g.cur === 'coin' ? ' coin' : ' vé'); };
+  var fmtU = function(n, g){ return (Math.round((n || 0) * 100) / 100).toLocaleString('vi-VN') + unit(g); };
+  function gachaAn(g){
+    var sum = 0, ev = 0, rare = null, price = +g.price || 0, why = [], fix = [], st = 'ok', label = 'Ổn';
+    g.prizes.forEach(function(p){ var r = +p.rate || 0; sum += r; ev += r / 100 * (+p.value || 0); if (r > 0 && (!rare || r < +rare.rate)) rare = p; });
+    var rtp = price ? ev / price : 0;
+    if (!g.prizes.length || !price){ st = 'na'; label = 'Chưa đủ số liệu'; fix.push('Nhập giá mở và giải thưởng để tính.'); return { sum: sum, ev: ev, rtp: rtp, rare: rare, st: st, label: label, why: why, fix: fix }; }
+    if (Math.abs(sum - 100) > .01){ st = 'warn'; label = 'Tỉ lệ sai'; why.push('Tổng tỉ lệ đang là <b>' + num(sum) + '%</b>, phải đúng 100%.'); fix.push((sum > 100 ? 'Giảm' : 'Tăng') + ' tổng tỉ lệ ' + num(Math.abs(100 - sum)) + '% (thường chỉnh ở giải phổ biến nhất).'); }
+    why.push('Mỗi lần mở trả lại trung bình <b>' + fmtU(ev, g) + '</b> trên giá ' + fmtU(price, g) + ' → người chơi nhận lại <b>' + Math.round(rtp * 100) + '%</b>.');
+    if (rare) why.push('Món hiếm nhất "' + esc(rare.name) + '" (' + num(+rare.rate) + '%): trung bình mở <b>' + num(Math.round(100 / +rare.rate)) + ' lần</b>, tốn khoảng <b>' + fmtU(price * 100 / +rare.rate, g) + '</b> mới ra.');
+    if (st !== 'warn'){
+      if (rtp > 1){ st = 'bad'; label = 'Lỗ cho server';
+        why.push(g.cur === 'tien' ? 'Mở càng nhiều càng lời → hòm này <b>in thêm tiền</b> thay vì thu hồi.' : 'Giá trị trả ra cao hơn giá mở, người chơi luôn có lời.');
+        fix.push('Tăng giá mở lên ít nhất ' + fmtU(ev / .85, g) + ' (để trả lại ~85%), hoặc giảm tỉ lệ các giải giá trị cao.'); }
+      else if (rtp >= .5){ st = 'ok'; label = 'Ổn';
+        if (g.cur === 'tien') why.push('Mỗi lần mở server thu hồi lại khoảng ' + fmtU(price - ev, g) + ' tiền (phần giá trị không trả lại).');
+        fix.push('Giữ nguyên. Theo dõi giá chợ của các giải sau khi mở.'); }
+      else if (rtp >= .3){ st = 'warn'; label = 'Hơi lỗ cho người chơi'; fix.push('Người chơi nhận lại dưới 50% — vẫn được nếu hòm có món hiếm hấp dẫn. Nếu ít người mở, tăng tỉ lệ giải giữa hoặc giảm giá còn ~' + fmtU(ev / .6, g) + '.'); }
+      else { st = 'low'; label = 'Quá lỗ, ít người mở'; fix.push('Giảm giá mở còn khoảng ' + fmtU(ev / .6, g) + ' hoặc tăng giá trị giải để người chơi nhận lại 50–85%.'); }
+      if (rare && +rare.rate < .1) fix.push('Món hiếm dưới 0,1% rất khó ra — cân nhắc thêm cơ chế bảo hiểm (mở đủ N lần chắc chắn ra).');
+    }
+    return { sum: sum, ev: ev, rtp: rtp, rare: rare, st: st, label: label, why: why, fix: fix };
+  }
+  var IMPACT = { cos: ['Chỉ ngoại hình', 'ok'], light: ['Lợi thế nhẹ', 'warn'], strong: ['Pay-to-win', 'bad'] };
+  function renderEvents(){
+    if (!DB.events) return;
+    var E = EV(), cnt = { airdrop: 0, cuopco: 0, audition: 0, lootbox: E.gachas.length };
+    E.acts.forEach(function(a){ cnt[a.type] = (cnt[a.type] || 0) + 1; });
+    $$('#evSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === evKind); $('i', b).textContent = cnt[k] || 0; });
+    /* donate (tab riêng) */
+    $('#dnList').innerHTML = E.packs.length ? '<table><thead><tr><th>Gói</th><th>Loại</th><th class="n">Giá</th><th>Nội dung</th><th>Ảnh hưởng</th></tr></thead><tbody>' + E.packs.map(function(p){
+      var im = IMPACT[p.impact] || IMPACT.cos;
+      return '<tr class="row" data-pk="' + esc(p.id) + '"><td><b>' + esc(p.ten) + '</b>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</td><td>' + esc(p.kind || '') + '</td><td class="n">' + (+p.price ? (+p.price).toLocaleString('vi-VN') + 'đ' : '<span class="chip na">Nhập giá</span>') + '</td>'
+        + '<td><small style="white-space:pre-wrap">' + esc(p.content || '') + '</small></td><td><span class="chip ' + im[1] + '">' + im[0] + '</span>' + (p.impact === 'strong' ? '<small class="warnline">Người không donate khó bắt kịp — dễ mất người chơi</small>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có gói donate nào. Bấm + Thêm gói.</p>';
+    var box = $('#evList');
+    if (evKind === 'lootbox'){
+      box.innerHTML = E.gachas.length ? '<table><thead><tr><th>Lootbox</th><th>Loại</th><th class="n">Giá mở</th><th class="n">Giải</th><th class="n">Trả lại</th><th>Món hiếm nhất</th><th>Đánh giá</th></tr></thead><tbody>' + E.gachas.map(function(g){
+        var a = gachaAn(g);
+        return '<tr class="row" data-ga="' + esc(g.id) + '"><td><b>' + esc(g.ten) + '</b><small>' + ({ tien: 'Tiền trong game', coin: 'Coin donate', item: 'Vật phẩm / vé' })[g.cur] + (g.cur === 'tien' && +g.opens ? ' · thu hồi ~' + money((+g.price || 0) * (+g.opens || 0)) + '/giờ' : '') + '</small></td>'
+          + '<td>' + (GA_NAME[g.type] || '') + '</td><td class="n">' + (+g.price ? fmtU(+g.price, g) : '—') + '</td><td class="n">' + g.prizes.length + (Math.abs(a.sum - 100) > .01 && g.prizes.length ? '<small class="warnline">tổng ' + num(a.sum) + '%</small>' : '') + '</td>'
+          + '<td class="n"><b>' + (a.st === 'na' ? '—' : Math.round(a.rtp * 100) + '%') + '</b></td>'
+          + '<td>' + (a.rare ? esc(a.rare.name) + '<small>' + num(+a.rare.rate) + '% · ~' + num(Math.round(100 / +a.rare.rate)) + ' lần mở</small>' : '—') + '</td>'
+          + '<td><span class="chip ' + a.st + '">' + a.label + '</span></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có lootbox nào. Bấm + Thêm (chọn loại: đồ donate, nguyên liệu, xe).</p>';
+      return;
+    }
+    var list = E.acts.filter(function(a){ return a.type === evKind; });
+    box.innerHTML = list.length ? '<table><thead><tr><th>Sự kiện</th><th>Lịch</th><th class="n">Lần / ngày</th><th class="n">Thưởng / lần</th><th class="n">Mỗi người thắng</th><th class="n">= giờ làm nghề</th><th>Đánh giá</th></tr></thead><tbody>' + list.map(function(a){
+      var x = actAn(a);
+      return '<tr class="row" data-at="' + esc(a.id) + '"><td><b>' + esc(a.ten) + '</b><small>' + (a.rewards || []).map(function(r){ return esc(r.name) + (+r.qty > 1 ? ' ×' + r.qty : ''); }).join(', ') + '</small></td>'
+        + '<td>' + (a.lich ? esc(a.lich) : '<span class="chip na">Chưa có lịch</span>') + '</td><td class="n">' + (+a.perDay ? num(+a.perDay) : '—') + '</td>'
+        + '<td class="n">' + (x.total ? money(x.total) : '—') + '</td><td class="n"><b>' + (x.total ? money(x.per) : '—') + '</b></td>'
+        + '<td class="n">' + (x.total ? (Math.round(x.hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ' : '—') + '</td><td><span class="chip ' + x.st + '">' + x.label + '</span></td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có sự kiện nào trong mục này. Bấm + Thêm.</p>';
+  }
+  $('#evSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; evKind = b.getAttribute('data-k'); renderEvents(); });
+
+  var gaModal = $('#gaModal'), gaForm = $('#gaForm'), gaId = null;
+  function gaRow(p){
+    var d = doc.createElement('div'); d.className = 'sp-ing';
+    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Giải thưởng" value="' + esc(p ? p.name : '') + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Tỉ lệ %" value="' + esc(p && p.rate !== '' ? p.rate : '') + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Giá trị" value="' + esc(p && +p.value ? p.value : '') + '">'
+      + '<button class="sp-ic del" type="button" aria-label="Bỏ giải">×</button>';
+    $('button', d).addEventListener('click', function(){ d.remove(); gaLive(); });
+    $$('input', d).forEach(function(i){ i.addEventListener('input', gaLive); });
+    $('#gaPrizes').appendChild(d);
+  }
+  $('#gaAddPrize').addEventListener('click', function(){ gaRow(); });
+  function readGa(){
+    return { ten: gaForm.ten.value.trim(), type: gaForm.type.value, price: +gaForm.price.value || 0, cur: gaForm.cur.value, opens: +gaForm.opens.value || 0, note: gaForm.note.value.trim(),
+      prizes: $$('#gaPrizes .sp-ing').map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), rate: +i[1].value || 0, value: +i[2].value || 0 }; }).filter(function(p){ return p.name; }) };
+  }
+  function gaLive(){
+    var g = readGa(), a = gachaAn(g);
+    $('#gaAn').innerHTML = '<div class="tr-top"><span class="big">' + (a.st === 'na' ? '—' : Math.round(a.rtp * 100) + '%') + '</span><span>trả lại cho người chơi</span><span class="chip ' + a.st + '">' + a.label + '</span><span>Tổng tỉ lệ: ' + num(a.sum) + '%</span></div>'
+      + (a.why.length ? '<h5>Vì sao</h5><ul>' + a.why.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' : '')
+      + '<h5>Đề xuất</h5><ul>' + a.fix.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
+  }
+  ['price', 'cur', 'opens'].forEach(function(n){ gaForm[n].addEventListener('input', gaLive); });
+  function openGa(g){
+    gaId = g ? g.id : null; $('#gaTitle').textContent = g ? 'Sửa hòm gacha' : 'Hòm gacha mới';
+    g = g || { ten: '', type: 'nl', price: '', cur: 'tien', opens: '', note: '', prizes: [{ name: '', rate: '', value: '' }] };
+    ['ten', 'type', 'price', 'cur', 'opens', 'note'].forEach(function(n){ gaForm[n].value = g[n] == null ? '' : g[n]; });
+    $('#gaPrizes').innerHTML = ''; g.prizes.forEach(gaRow);
+    $('#gaDel').hidden = !gaId; gaLive(); openModal(gaModal);
+  }
+  gaForm.addEventListener('submit', function(ev){
+    ev.preventDefault(); var d = readGa(); if (!d.ten) return; d.by = ME; d.at = Date.now(); var id = gaId, a = gachaAn(d);
+    mutate('events', function(){ var E = EV(); if (id){ E.gachas.forEach(function(x, i){ if (x.id === id){ d.id = id; E.gachas[i] = d; } }); } else { d.id = uid(); E.gachas.push(d); } },
+      (id ? 'sửa' : 'thêm') + ' lootbox "' + d.ten + '"' + (a.st !== 'na' ? ' (trả lại ' + Math.round(a.rtp * 100) + '%)' : ''));
+    evKind = 'lootbox'; closeModal(gaModal);
+  });
+  $('#gaDel').addEventListener('click', function(){
+    var id = gaId, g = EV().gachas.filter(function(x){ return x.id === id; })[0]; if (!g || !confirm('Xoá hòm "' + g.ten + '"?')) return;
+    mutate('events', function(){ var E = EV(); E.gachas = E.gachas.filter(function(x){ return x.id !== id; }); }, 'xoá gacha "' + g.ten + '"'); closeModal(gaModal);
+  });
+
+  var dnModal = $('#dnModal'), dnForm = $('#dnForm'), dnId = null;
+  function openDn(p){
+    dnId = p ? p.id : null; $('#dnTitle').textContent = p ? 'Sửa gói donate' : 'Gói donate mới';
+    p = p || { ten: '', price: '', kind: 'Trang phục', impact: 'cos', content: '', note: '' };
+    ['ten', 'price', 'kind', 'impact', 'content', 'note'].forEach(function(n){ dnForm[n].value = p[n] == null ? '' : p[n]; });
+    $('#dnDel').hidden = !dnId; openModal(dnModal);
+  }
+  dnForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var d = { ten: dnForm.ten.value.trim(), price: +dnForm.price.value || 0, kind: dnForm.kind.value, impact: dnForm.impact.value, content: dnForm.content.value.trim(), note: dnForm.note.value.trim(), by: ME, at: Date.now() };
+    if (!d.ten) return; var id = dnId;
+    mutate('events', function(){ var E = EV(); if (id){ E.packs.forEach(function(x, i){ if (x.id === id){ d.id = id; E.packs[i] = d; } }); } else { d.id = uid(); E.packs.push(d); } }, (id ? 'sửa' : 'thêm') + ' gói donate "' + d.ten + '"');
+    closeModal(dnModal);
+  });
+  $('#dnDel').addEventListener('click', function(){
+    var id = dnId, p = EV().packs.filter(function(x){ return x.id === id; })[0]; if (!p || !confirm('Xoá gói "' + p.ten + '"?')) return;
+    mutate('events', function(){ var E = EV(); E.packs = E.packs.filter(function(x){ return x.id !== id; }); }, 'xoá gói donate "' + p.ten + '"'); closeModal(dnModal);
+  });
+  $('#evList').addEventListener('click', function(e){
+    var r = e.target.closest('tr.row'); if (!r) return; var E = EV();
+    if (r.hasAttribute('data-at')){ var a = E.acts.filter(function(x){ return x.id === r.getAttribute('data-at'); })[0]; if (a) openAt(clone(a)); return; }
+    var g = E.gachas.filter(function(x){ return x.id === r.getAttribute('data-ga'); })[0]; if (g) openGa(clone(g));
+  });
+  $('#dnList').addEventListener('click', function(e){
+    var r = e.target.closest('tr.row'); if (!r) return; var p = EV().packs.filter(function(x){ return x.id === r.getAttribute('data-pk'); })[0]; if (p) openDn(p);
+  });
+  $('#evAdd').addEventListener('click', function(){ if (evKind === 'lootbox') openGa(null); else openAt(null); });
+  $('#dnAdd').addEventListener('click', function(){ openDn(null); });
+
+  /* ---------- sự kiện Airdrop / Cướp cờ / Audition ---------- */
+  var atModal = $('#atModal'), atForm = $('#atForm'), atId = null;
+  function atRow(r){
+    var d = doc.createElement('div'); d.className = 'sp-ing';
+    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Phần thưởng" value="' + esc(r ? r.name : '') + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Số lượng" value="' + esc(r ? r.qty : 1) + '">'
+      + '<input class="sp-in" type="number" min="0" step="any" placeholder="Giá trị $" value="' + esc(r && +r.value ? r.value : '') + '">'
+      + '<button class="sp-ic del" type="button" aria-label="Bỏ phần thưởng">×</button>';
+    $('button', d).addEventListener('click', function(){ d.remove(); atLive(); });
+    $$('input', d).forEach(function(i){ i.addEventListener('input', atLive); });
+    $('#atRw').appendChild(d);
+  }
+  $('#atAddRw').addEventListener('click', function(){ atRow(); });
+  function readAt(){
+    return { ten: atForm.ten.value.trim(), type: atForm.type.value, lich: atForm.lich.value.trim(), perDay: +atForm.perDay.value || 0, players: +atForm.players.value || 0, winners: +atForm.winners.value || 0, note: atForm.note.value.trim(),
+      rewards: $$('#atRw .sp-ing').map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), qty: +i[1].value || 0, value: +i[2].value || 0 }; }).filter(function(x){ return x.name; }) };
+  }
+  function atLive(){
+    var x = actAn(readAt());
+    $('#atAn').innerHTML = '<div class="tr-top"><span class="big">' + (x.total ? money(x.per) : '—') + '</span><span>mỗi người thắng</span><span class="chip ' + x.st + '">' + x.label + '</span>' + (x.total ? '<span>≈ ' + (Math.round(x.hrs * 10) / 10).toLocaleString('vi-VN') + ' giờ làm nghề sạch</span>' : '') + '</div>'
+      + (x.why.length ? '<h5>Vì sao</h5><ul>' + x.why.map(function(w){ return '<li>' + w + '</li>'; }).join('') + '</ul>' : '')
+      + '<h5>Đề xuất</h5><ul>' + x.fix.map(function(w){ return '<li>' + w + '</li>'; }).join('') + '</ul>';
+  }
+  ['perDay', 'players', 'winners'].forEach(function(n){ atForm[n].addEventListener('input', atLive); });
+  function openAt(a){
+    atId = a ? a.id : null; $('#atTitle').textContent = a ? 'Sửa sự kiện' : 'Sự kiện mới';
+    a = a || { ten: ACT_NAME[evKind] || '', type: evKind, lich: '', perDay: '', players: '', winners: 1, note: '', rewards: [{ name: '', qty: 1, value: '' }] };
+    ['ten', 'type', 'lich', 'perDay', 'players', 'winners', 'note'].forEach(function(n){ atForm[n].value = a[n] == null || a[n] === 0 && n !== 'winners' ? '' : a[n]; });
+    $('#atRw').innerHTML = ''; a.rewards.forEach(atRow);
+    $('#atDel').hidden = !atId; atLive(); openModal(atModal);
+  }
+  atForm.addEventListener('submit', function(ev){
+    ev.preventDefault(); var d = readAt(); if (!d.ten) return; d.by = ME; d.at = Date.now(); var id = atId, x = actAn(d);
+    mutate('events', function(){ var E = EV(); if (id){ E.acts.forEach(function(y, i){ if (y.id === id){ d.id = id; E.acts[i] = d; } }); } else { d.id = uid(); E.acts.push(d); } },
+      (id ? 'sửa' : 'thêm') + ' sự kiện "' + d.ten + '"' + (x.total ? ' (mỗi người thắng ' + money(x.per) + ')' : ''));
+    evKind = d.type; closeModal(atModal);
+  });
+  $('#atDel').addEventListener('click', function(){
+    var id = atId, a = EV().acts.filter(function(x){ return x.id === id; })[0]; if (!a || !confirm('Xoá sự kiện "' + a.ten + '"?')) return;
+    mutate('events', function(){ var E = EV(); E.acts = E.acts.filter(function(x){ return x.id !== id; }); }, 'xoá sự kiện "' + a.ten + '"'); closeModal(atModal);
+  });
+
   /* ================= ĐỘI NGŨ ================= */
   var memModal = $('#memModal'), memForm = $('#memForm'), memId = null;
   function openMem(m){
@@ -999,7 +1388,7 @@
 
   /* ================= VẼ LẠI ================= */
   function renderAll(){
-    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTeam(); renderLog();
+    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTrade(); renderEvents(); renderTeam(); renderLog();
     $('#stMission').textContent = ms().items.length;
     $('#stDoing').textContent = DB.tasks.filter(function(t){ return t.s === 'doing'; }).length;
     $('#stTodo').textContent = DB.tasks.filter(function(t){ return t.s === 'todo'; }).length;

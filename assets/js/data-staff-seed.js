@@ -878,3 +878,742 @@ window.ONYX_SEED = {
   }
  ]
 };
+
+/* Dữ liệu mặc định tab Thương mại (số liệu nghề sạch theo tài liệu, giá chưa chốt để 0) */
+window.ONYX_TRADE_DEFAULT = {
+ "cfg": {
+  "base": 15000,
+  "mul": 1.5,
+  "recover": 70
+ },
+ "items": [
+  {
+   "id": "tr-fish1",
+   "kind": "sach",
+   "ten": "Câu cá — cần LV1",
+   "job": "Câu cá",
+   "sec": 18,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "1 vòng ≈ quăng 3s + chờ cắn 5–10s + mini game ~5s + thu cần. Giá cá lấy giữa khoảng giá tài liệu. Bán cá thẳng, không lọc.",
+   "outs": [
+    {
+     "name": "Cá hồi vân",
+     "price": 150,
+     "qty": 0.99
+    },
+    {
+     "name": "Cá cơm",
+     "price": 225,
+     "qty": 0.006
+    },
+    {
+     "name": "Cá tuyết chấm đen",
+     "price": 375,
+     "qty": 0.001
+    },
+    {
+     "name": "Cá đuối",
+     "price": 475,
+     "qty": 0.001
+    },
+    {
+     "name": "Cá mập baby",
+     "price": 575,
+     "qty": 0.001
+    },
+    {
+     "name": "Cá heo baby",
+     "price": 800,
+     "qty": 0.001
+    }
+   ],
+   "costs": [
+    {
+     "name": "Mồi câu",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-fish5",
+   "kind": "sach",
+   "ten": "Câu cá — cần LV5",
+   "job": "Câu cá",
+   "sec": 18,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "1 vòng ≈ quăng 3s + chờ cắn 5–10s + mini game ~5s + thu cần. Giá cá lấy giữa khoảng giá tài liệu. Bán cá thẳng, không lọc.",
+   "outs": [
+    {
+     "name": "Cá hồi vân",
+     "price": 150,
+     "qty": 0.35
+    },
+    {
+     "name": "Cá cơm",
+     "price": 225,
+     "qty": 0.24
+    },
+    {
+     "name": "Cá tuyết chấm đen",
+     "price": 375,
+     "qty": 0.12
+    },
+    {
+     "name": "Cá đuối",
+     "price": 475,
+     "qty": 0.12
+    },
+    {
+     "name": "Cá mập baby",
+     "price": 575,
+     "qty": 0.1
+    },
+    {
+     "name": "Cá heo baby",
+     "price": 800,
+     "qty": 0.07
+    }
+   ],
+   "costs": [
+    {
+     "name": "Mồi câu",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-mine1",
+   "kind": "sach",
+   "ten": "Đào đá — cuốc LV1",
+   "job": "Đào đá",
+   "sec": 15,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "1 vòng ≈ đào 5s + cắt 5s + đi tới cục đá ~5s. Giá thật dao động ±10% mỗi 2 tiếng.",
+   "outs": [
+    {
+     "name": "Đá vụn",
+     "price": 25,
+     "qty": 0.4
+    },
+    {
+     "name": "Quặng sắt",
+     "price": 40,
+     "qty": 0.25
+    },
+    {
+     "name": "Quặng nhôm",
+     "price": 55,
+     "qty": 0.15
+    },
+    {
+     "name": "Quặng vàng",
+     "price": 75,
+     "qty": 0.1
+    },
+    {
+     "name": "Phỉ thúy",
+     "price": 100,
+     "qty": 0.06
+    },
+    {
+     "name": "Hồng ngọc",
+     "price": 125,
+     "qty": 0.035
+    },
+    {
+     "name": "Đá đa sắc",
+     "price": 150,
+     "qty": 0.005
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-mine5",
+   "kind": "sach",
+   "ten": "Đào đá — cuốc LV5",
+   "job": "Đào đá",
+   "sec": 13.25,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "Cuốc LV5 đào nhanh hơn 35% (5s → 3,25s). Tỉ lệ ra đồ không đổi.",
+   "outs": [
+    {
+     "name": "Đá vụn",
+     "price": 25,
+     "qty": 0.4
+    },
+    {
+     "name": "Quặng sắt",
+     "price": 40,
+     "qty": 0.25
+    },
+    {
+     "name": "Quặng nhôm",
+     "price": 55,
+     "qty": 0.15
+    },
+    {
+     "name": "Quặng vàng",
+     "price": 75,
+     "qty": 0.1
+    },
+    {
+     "name": "Phỉ thúy",
+     "price": 100,
+     "qty": 0.06
+    },
+    {
+     "name": "Hồng ngọc",
+     "price": 125,
+     "qty": 0.035
+    },
+    {
+     "name": "Đá đa sắc",
+     "price": 150,
+     "qty": 0.005
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-wood1",
+   "kind": "sach",
+   "ten": "Chặt gỗ — rìu LV1",
+   "job": "Chặt gỗ",
+   "sec": 20,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "1 vòng ≈ chặt 5s + xẻ 10s + đi tới cây ~5s. Giá lấy giữa khoảng.",
+   "outs": [
+    {
+     "name": "Ván gỗ sồi",
+     "price": 60,
+     "qty": 0.5
+    },
+    {
+     "name": "Cọc gỗ sồi",
+     "price": 70,
+     "qty": 0.5
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-wood4",
+   "kind": "sach",
+   "ten": "Chặt gỗ — rìu LV4",
+   "job": "Chặt gỗ",
+   "sec": 20,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 8,
+   "src": "he-thong",
+   "note": "Số lượng = tỉ lệ ra loại gỗ (rìu LV4) × tỉ lệ ra ván/cọc khi xẻ.",
+   "outs": [
+    {
+     "name": "Ván gỗ sồi",
+     "price": 60,
+     "qty": 0.15
+    },
+    {
+     "name": "Cọc gỗ sồi",
+     "price": 70,
+     "qty": 0.15
+    },
+    {
+     "name": "Ván gỗ tràm",
+     "price": 70,
+     "qty": 0.16
+    },
+    {
+     "name": "Cọc gỗ tràm",
+     "price": 70,
+     "qty": 0.04
+    },
+    {
+     "name": "Ván gỗ thông",
+     "price": 80,
+     "qty": 0.27
+    },
+    {
+     "name": "Cọc gỗ thông",
+     "price": 80,
+     "qty": 0.03
+    },
+    {
+     "name": "Ván gỗ lim",
+     "price": 90,
+     "qty": 0.198
+    },
+    {
+     "name": "Cọc gỗ lim",
+     "price": 90,
+     "qty": 0.002
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-hunt",
+   "kind": "sach",
+   "ten": "Săn bắt thú",
+   "job": "Săn bắt thú",
+   "sec": 35,
+   "over": 15,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 6,
+   "src": "he-thong",
+   "note": "1 vòng ≈ tìm thú 15s + mini game ~10s + lọc da 5s + đi lại. Lưới dùng được ~13 lượt nên mỗi lượt tốn 1/13 lưới. Thua mini game chưa tính.",
+   "outs": [
+    {
+     "name": "Da thỏ",
+     "price": 50,
+     "qty": 0.4
+    },
+    {
+     "name": "Da sóc",
+     "price": 70,
+     "qty": 0.25
+    },
+    {
+     "name": "Da khỉ",
+     "price": 120,
+     "qty": 0.15
+    },
+    {
+     "name": "Da báo",
+     "price": 250,
+     "qty": 0.1
+    },
+    {
+     "name": "Da sói",
+     "price": 300,
+     "qty": 0.09
+    },
+    {
+     "name": "Da Bigfoot",
+     "price": 800,
+     "qty": 0.01
+    }
+   ],
+   "costs": [
+    {
+     "name": "Lưới bắt thú (hao mòn)",
+     "price": 0,
+     "qty": 0.077
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-deli1",
+   "kind": "sach",
+   "ten": "Giao hàng — uy tín 0–100",
+   "job": "Giao hàng",
+   "sec": 240,
+   "over": 10,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 10,
+   "src": "he-thong",
+   "note": "1 chuyến ≈ 3–4 phút lái + 10 giây giao. Không cooldown.",
+   "outs": [
+    {
+     "name": "Tiền thưởng chuyến",
+     "price": 2000,
+     "qty": 1
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-deli3",
+   "kind": "sach",
+   "ten": "Giao hàng — uy tín 300–600",
+   "job": "Giao hàng",
+   "sec": 240,
+   "over": 10,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 10,
+   "src": "he-thong",
+   "note": "",
+   "outs": [
+    {
+     "name": "Tiền thưởng chuyến",
+     "price": 10000,
+     "qty": 1
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-deli5",
+   "kind": "sach",
+   "ten": "Giao hàng — uy tín 1.000+",
+   "job": "Giao hàng",
+   "sec": 240,
+   "over": 10,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 10,
+   "src": "he-thong",
+   "note": "Từ 1.000 điểm trở lên (kể cả trên 2.000) đều 30.000$.",
+   "outs": [
+    {
+     "name": "Tiền thưởng chuyến",
+     "price": 30000,
+     "qty": 1
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-dirtydeli",
+   "kind": "ban",
+   "ten": "Giao hàng bẩn",
+   "job": "Giao hàng bẩn",
+   "sec": 600,
+   "over": 0,
+   "cd": 15,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "Cooldown 15 phút. Giá trị xu đen chưa chốt — nhập giá quy đổi để tính.",
+   "outs": [
+    {
+     "name": "Xu đen (chưa hợp lệ)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-tudien",
+   "kind": "ban",
+   "ten": "Trộm thiết bị tủ điện",
+   "job": "Nghề bẩn Lv1",
+   "sec": 60,
+   "over": 20,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "Phần thưởng chưa chốt. Thời gian 1 lượt là ước tính, sửa theo thực tế.",
+   "outs": [
+    {
+     "name": "Phần thưởng (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Kềm / Lockpick (hao mòn)",
+     "price": 0,
+     "qty": 0
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-homthu",
+   "kind": "ban",
+   "ten": "Cướp hòm thư công cộng",
+   "job": "Nghề bẩn Lv1",
+   "sec": 60,
+   "over": 20,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "Phần thưởng chưa chốt. Thời gian 1 lượt là ước tính, sửa theo thực tế.",
+   "outs": [
+    {
+     "name": "Phần thưởng (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Kềm / Lockpick (hao mòn)",
+     "price": 0,
+     "qty": 0
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-maybao",
+   "kind": "ban",
+   "ten": "Cướp máy bán báo",
+   "job": "Nghề bẩn Lv1",
+   "sec": 60,
+   "over": 20,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "Phần thưởng chưa chốt. Thời gian 1 lượt là ước tính, sửa theo thực tế.",
+   "outs": [
+    {
+     "name": "Phần thưởng (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Kềm / Lockpick (hao mòn)",
+     "price": 0,
+     "qty": 0
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-maynuoc",
+   "kind": "ban",
+   "ten": "Cướp máy bán nước",
+   "job": "Nghề bẩn Lv1",
+   "sec": 60,
+   "over": 20,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "Phần thưởng chưa chốt. Thời gian 1 lượt là ước tính, sửa theo thực tế.",
+   "outs": [
+    {
+     "name": "Phần thưởng (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Kềm / Lockpick (hao mòn)",
+     "price": 0,
+     "qty": 0
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-taphoa",
+   "kind": "ban",
+   "ten": "Cướp tạp hoá",
+   "job": "Nghề bẩn Lv2",
+   "sec": 600,
+   "over": 0,
+   "cd": 240,
+   "share": 5,
+   "nguoi": 10,
+   "src": "he-thong",
+   "note": "4 tiếng mở 1 lần, đánh theo đội nên chia cho số người trong đội.",
+   "outs": [
+    {
+     "name": "Tiền trong két (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Lockpick",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-nhangheo",
+   "kind": "ban",
+   "ten": "Trộm nhà khu nghèo",
+   "job": "Nghề bẩn Lv2",
+   "sec": 300,
+   "over": 10,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "",
+   "outs": [
+    {
+     "name": "Đồ trong nhà (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Lockpick",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-nhagiau",
+   "kind": "ban",
+   "ten": "Trộm nhà khu giàu",
+   "job": "Nghề bẩn Lv2",
+   "sec": 420,
+   "over": 10,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 4,
+   "src": "he-thong",
+   "note": "",
+   "outs": [
+    {
+     "name": "Đồ trong nhà (nhập)",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Lockpick",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  },
+  {
+   "id": "tr-mechanic",
+   "kind": "dn",
+   "ten": "Mechanic — sửa xe (mẫu)",
+   "job": "Doanh nghiệp",
+   "sec": 60,
+   "over": 0,
+   "cd": 0,
+   "share": 1,
+   "nguoi": 3,
+   "src": "nguoi-choi",
+   "note": "Mẫu để nhập: giá bán cho khách, giá nhập nguyên liệu, thời gian sửa 1 xe. Tiền đến từ người chơi nên không in thêm tiền.",
+   "outs": [
+    {
+     "name": "Phí sửa / bộ sửa xe bán cho khách",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "costs": [
+    {
+     "name": "Nguyên liệu nhập từ NPC",
+     "price": 0,
+     "qty": 1
+    }
+   ],
+   "by": "",
+   "at": 0
+  }
+ ],
+ "sinks": [
+  {
+   "id": "sk-moi",
+   "ten": "Mua mồi câu",
+   "price": 0,
+   "perH": 170,
+   "nguoi": 8,
+   "note": "Số lần / giờ = số mồi dùng mỗi giờ, khoảng 170 nếu câu liên tục"
+  },
+  {
+   "id": "sk-luoi",
+   "ten": "Mua lưới bắt thú",
+   "price": 0,
+   "perH": 7,
+   "nguoi": 6,
+   "note": "~1 lưới mỗi 13 lượt"
+  },
+  {
+   "id": "sk-dungcu",
+   "ten": "Mua dụng cụ LV1 (cần, cuốc, rìu)",
+   "price": 0,
+   "perH": 0.1,
+   "nguoi": 20,
+   "note": "Mua 1 lần, tính rất nhỏ mỗi giờ"
+  },
+  {
+   "id": "sk-suaxe",
+   "ten": "Sửa xe ở NPC / garage",
+   "price": 0,
+   "perH": 1,
+   "nguoi": 30,
+   "note": ""
+  },
+  {
+   "id": "sk-phat",
+   "ten": "Phạt PD / hoá đơn",
+   "price": 0,
+   "perH": 0.5,
+   "nguoi": 30,
+   "note": ""
+  },
+  {
+   "id": "sk-gacha",
+   "ten": "Mở gacha / shop",
+   "price": 0,
+   "perH": 0.5,
+   "nguoi": 30,
+   "note": ""
+  }
+ ]
+};
