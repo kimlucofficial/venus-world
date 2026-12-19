@@ -13,8 +13,8 @@ var CONFIG = {
 
   /* Dashboard staff (/staff/): điền Supabase để cả team dùng chung dữ liệu.
      Để trống thì dữ liệu chỉ lưu trên trình duyệt của từng người. */
-  supabaseUrl: '',   /* ví dụ: 'https://abcxyz.supabase.co' */
-  supabaseKey: '',   /* anon public key */
+  supabaseUrl: 'https://oveusamqkuksbqdlpblj.supabase.co',   /* ví dụ: 'https://abcxyz.supabase.co' */
+  supabaseKey: 'sb_publishable_m0wuHQBkEF-nCqAogceZAA_lwcbXAIw',   /* anon public key */
 
   /* Tên đội ngũ: chọn sau khi đăng nhập staff, mọi thứ ghi lên dashboard sẽ gắn tên này */
   staff: ['Tý', 'Lebill', 'Sonzee', 'Pika', 'Lildy', 'Lynkay', 'Phát', 'Voi', 'Jetray']

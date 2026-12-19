@@ -134,15 +134,17 @@ Mỗi trang nằm trong một thư mục riêng, nên link không cần đuôi `
 
 Dashboard (`/staff/`):
 - **Tổng quan**: thông báo nội bộ (ghim được), bảng việc Cần làm / Đang làm / Đã xong, hoạt động gần đây, tra luật nhanh.
-- **Chế tạo**:
-  - *Nguyên liệu*: mỗi món ghi thuộc Nghề sạch / Nghề bẩn và lấy từ đâu. Món nào đang dùng trong công thức mà chưa ai khai báo nguồn sẽ hiện ô đỏ để bấm khai báo.
-  - *Công thức*: Danh mục (Nghề sạch, Nghề bẩn, thêm được) → bàn chế tạo → công thức. Mỗi nguyên liệu trong công thức tự hiện nguồn. Món do bàn khác chế ra được nhận là nguyên liệu trung gian.
+- **Chế tạo**: 5 nhóm có sẵn Vũ khí, Balo, Item linh tinh, Gacha, Đồ (thêm được); nguyên liệu ghi nguồn Nghề sạch / Nghề bẩn (thêm nguồn được).
+  - *Sơ đồ* (mặc định): mindmap Chế tạo → nhóm → bàn → công thức → nguyên liệu → nơi lấy. Đồ chế tạo dùng làm nguyên liệu tự mở tiếp nhánh của nó. Bấm ô để sửa, bấm + để thêm, bấm vòng tròn để thu gọn; kéo để di chuyển, cuộn để phóng to; ô tìm kiếm tô đỏ chỗ khớp. Ô viền đỏ = nguyên liệu chưa khai báo nguồn, bấm vào là khai báo luôn.
+  - *Nguyên liệu*: mỗi món ghi nguồn (Nghề sạch / Nghề bẩn / …) và lấy từ đâu. Món nào đang dùng trong công thức mà chưa ai khai báo nguồn sẽ hiện ô đỏ để bấm khai báo.
+  - *Công thức*: nhóm → bàn chế tạo → công thức. Mỗi nguyên liệu trong công thức tự hiện nguồn. Món do bàn khác chế ra được nhận là nguyên liệu trung gian.
   - **Xuất Lua**: ra file theo định dạng `ox_inventory/data/crafting.lua` (tự điền `points` / `zones` của bàn). **Sao lưu / Khôi phục**: file `.json` toàn bộ dữ liệu.
+- **Nhiệm vụ**: sơ đồ Cá nhân / Ban ngành (Police, Ambulance, Nhà Đài) / Cặp đôi → nhiệm vụ → từng bước yêu cầu + phần thưởng. Mỗi nhiệm vụ có kiểu làm lại (một lần, hằng ngày…) và trạng thái (ý tưởng, đang làm, đã có trong game). Thêm / đổi tên / xoá nhóm ngay trên sơ đồ.
 - **Đội ngũ**: danh sách thành viên, vị trí, phụ trách.
 
 ### Dữ liệu dùng chung cả team (Supabase)
 
-Mặc định dữ liệu chỉ lưu trên trình duyệt của từng người. Để cả team thấy chung:
+Mọi thay đổi tự lưu ngay, không có nút Lưu. Mặc định dữ liệu chỉ lưu trên trình duyệt của từng người. Để cả team thấy chung:
 
 1. Tạo project miễn phí ở supabase.com.
 2. Vào **SQL Editor**, chạy:
@@ -157,9 +159,10 @@ alter table onyx_staff enable row level security;
 create policy "onyx staff read"   on onyx_staff for select using (true);
 create policy "onyx staff insert" on onyx_staff for insert with check (true);
 create policy "onyx staff update" on onyx_staff for update using (true);
+alter publication supabase_realtime add table onyx_staff;
 ```
 
 3. **Project Settings → API**: copy *Project URL* và *anon public key* vào `supabaseUrl` / `supabaseKey` trong `assets/js/config.js`.
-4. Góc trên dashboard hiện "Dữ liệu: dùng chung cả team" là xong. Người khác sửa thì tự cập nhật sau ~20 giây.
+4. Góc trên dashboard hiện "Dữ liệu: trực tiếp cả team" là xong — ai lưu gì, màn hình người khác đổi theo ngay. (Nếu hiện "dùng chung cả team" thì vẫn dùng chung, chỉ chậm hơn ~20 giây.)
 
 > Lưu ý bảo mật: web tĩnh nên mật khẩu chỉ là lớp che, không phải khoá thật — ai biết đường dẫn `/staff/` và đọc code vẫn mở được trang, và anon key nằm công khai trong `config.js`. Không để thông tin nhạy cảm (mật khẩu, key server, IP admin, dữ liệu cá nhân) trên dashboard. Muốn khoá thật thì bật Cloudflare Access cho đường dẫn `/staff/` và cho bảng Supabase.

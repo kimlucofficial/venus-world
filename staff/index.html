@@ -27,6 +27,7 @@
     <nav class="sp-tabs" role="tablist" aria-label="Mục">
       <button role="tab" data-tab="home" aria-selected="true">Tổng quan</button>
       <button role="tab" data-tab="craft" aria-selected="false">Chế tạo</button>
+      <button role="tab" data-tab="mission" aria-selected="false">Nhiệm vụ</button>
       <button role="tab" data-tab="team" aria-selected="false">Đội ngũ</button>
     </nav>
     <div class="sp-right">
@@ -48,7 +49,7 @@
       <div class="sp-stat"><b id="stDoing">0</b><span>Việc đang làm</span></div>
       <div class="sp-stat"><b id="stTodo">0</b><span>Việc cần làm</span></div>
       <div class="sp-stat"><b id="stRecipe">0</b><span>Công thức chế tạo</span></div>
-      <div class="sp-stat"><b id="stTeam">0</b><span>Thành viên</span></div>
+      <div class="sp-stat"><b id="stMission">0</b><span>Nhiệm vụ</span></div>
     </div>
 
     <div class="sp-grid">
@@ -112,7 +113,7 @@
   <!-- ================= CHẾ TẠO ================= -->
   <section class="sp-pane" id="tab-craft" hidden>
     <div class="sp-head">
-      <div><h1>Hệ thống <em>chế tạo</em></h1><p>Nguyên liệu lấy từ đâu, bàn nào chế ra gì — cả team cùng soạn, xuất ra file config cho server</p></div>
+      <div><h1>Hệ thống <em>chế tạo</em></h1><p>Vũ khí, balo, gacha, đồ… làm từ cái gì, nguyên liệu lấy ở đâu — cả team cùng soạn, xuất ra file config cho server</p></div>
       <div class="sp-tools">
         <button class="sp-btn" type="button" id="expLua">Xuất Lua</button>
         <button class="sp-btn" type="button" id="expJson">Sao lưu</button>
@@ -121,13 +122,27 @@
       </div>
     </div>
     <div class="sp-seg" role="tablist" aria-label="Chế tạo">
-      <button type="button" data-view="rc" aria-selected="true">Công thức <i id="cntRc"></i></button>
+      <button type="button" data-view="map" aria-selected="true">Sơ đồ</button>
+      <button type="button" data-view="rc" aria-selected="false">Công thức <i id="cntRc"></i></button>
       <button type="button" data-view="mat" aria-selected="false">Nguyên liệu <i id="cntMat"></i></button>
     </div>
 
-    <div class="sp-craft" id="viewRc">
+    <div id="viewMap">
+      <div class="mm-bar" id="mmBar">
+        <input class="sp-in" id="mmSearch" placeholder="Tìm trên sơ đồ: item, nguyên liệu, nơi lấy…">
+        <button class="sp-btn" type="button" data-mm="open">Mở hết</button>
+        <button class="sp-btn" type="button" data-mm="close">Thu gọn</button>
+        <button class="sp-btn" type="button" data-mm="fit">Vừa màn hình</button>
+        <button class="sp-btn" type="button" data-mm="out" aria-label="Thu nhỏ">−</button>
+        <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
+      </div>
+      <div class="mm" id="mm"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
+      <p class="mm-tip">Kéo để di chuyển, cuộn chuột để phóng to. Bấm vào ô để sửa, bấm + để thêm, bấm vòng tròn để mở / thu gọn nhánh.</p>
+    </div>
+
+    <div class="sp-craft" id="viewRc" hidden>
       <article class="sp-card">
-        <header><div><h2>Danh mục</h2><small>Nghề và bàn chế tạo</small></div><button class="sp-btn sm" type="button" id="addBench">+ Danh mục</button></header>
+        <header><div><h2>Nhóm chế tạo</h2><small>Nhóm và bàn chế tạo</small></div><button class="sp-btn sm" type="button" id="addBench">+ Nhóm</button></header>
         <div class="sp-benches" id="benches"></div>
       </article>
       <article class="sp-card">
@@ -151,6 +166,23 @@
       <div class="sp-missing" id="matMissing" hidden></div>
       <div class="sp-mats" id="mats"></div>
     </div>
+  </section>
+
+  <!-- ================= NHIỆM VỤ ================= -->
+  <section class="sp-pane" id="tab-mission" hidden>
+    <div class="sp-head">
+      <div><h1>Hệ thống <em>nhiệm vụ</em></h1><p>Nhiệm vụ cá nhân, ban ngành (Police, Ambulance, Nhà Đài) và cặp đôi — yêu cầu gì, thưởng gì</p></div>
+    </div>
+    <div class="mm-bar" id="mmBarM">
+      <input class="sp-in" id="mmSearchM" placeholder="Tìm nhiệm vụ, yêu cầu, phần thưởng…">
+      <button class="sp-btn" type="button" data-mm="open">Mở hết</button>
+      <button class="sp-btn" type="button" data-mm="close">Thu gọn</button>
+      <button class="sp-btn" type="button" data-mm="fit">Vừa màn hình</button>
+      <button class="sp-btn" type="button" data-mm="out" aria-label="Thu nhỏ">−</button>
+      <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
+    </div>
+    <div class="mm" id="mmM"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
+    <p class="mm-tip">Bấm + ở nhóm để thêm nhiệm vụ, bấm vào nhiệm vụ để sửa. Viền trái: xám = ý tưởng, trắng = đang làm, đỏ = đã có trong game.</p>
   </section>
 
   <!-- ================= ĐỘI NGŨ ================= -->
@@ -197,11 +229,34 @@
         <div><label class="sp-lbl" for="mtLabel">Tên hiển thị</label><input class="sp-in" id="mtLabel" name="label" placeholder="Sắt Vụn" required></div>
         <div><label class="sp-lbl" for="mtCode">Mã item</label><input class="sp-in" id="mtCode" name="code" placeholder="satvun" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" required></div>
       </div>
-      <label class="sp-lbl" for="mtCat">Danh mục</label><select class="sp-sel" id="mtCat" name="cat"></select>
+      <label class="sp-lbl" for="mtCat">Nguồn thuộc</label><select class="sp-sel" id="mtCat" name="cat"></select>
       <label class="sp-lbl" for="mtSrc">Lấy từ đâu</label><input class="sp-in" id="mtSrc" name="src" placeholder="Lục thùng rác, nghề gỗ, mua ở tạp hoá…" required>
       <label class="sp-lbl" for="mtNote">Ghi chú</label><textarea class="sp-ta" id="mtNote" name="note" placeholder="Tỉ lệ rơi, cooldown, giá bán…"></textarea>
     </div>
     <footer><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
+  </form>
+</div>
+
+<!-- cửa sổ nhiệm vụ -->
+<div class="sp-modal" id="msModal" hidden>
+  <form id="msForm" autocomplete="off">
+    <div style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2 class="sp-brand" id="msTitle">Nhiệm vụ</h2></div>
+    <div class="sp-body">
+      <label class="sp-lbl" for="msTen">Tên nhiệm vụ</label><input class="sp-in" id="msTen" name="ten" placeholder="Giao 10 đơn hàng" required>
+      <div class="sp-row">
+        <div><label class="sp-lbl" for="msGroup">Nhóm</label><select class="sp-sel" id="msGroup" name="group"></select></div>
+        <div><label class="sp-lbl" for="msLap">Làm lại</label><select class="sp-sel" id="msLap" name="lap"></select></div>
+        <div><label class="sp-lbl" for="msSt">Trạng thái</label><select class="sp-sel" id="msSt" name="st"><option value="idea">Ý tưởng</option><option value="doing">Đang làm</option><option value="done">Đã có trong game</option></select></div>
+      </div>
+      <label class="sp-lbl" for="msReq">Yêu cầu <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mute)">(mỗi dòng một bước)</span></label>
+      <textarea class="sp-ta" id="msReq" name="req" placeholder="Nhận đơn ở NPC Giao Hàng&#10;Giao đủ 10 đơn trong 30 phút"></textarea>
+      <label class="sp-lbl">Phần thưởng item</label>
+      <div class="sp-ings" id="msRw"></div>
+      <button class="sp-btn sm" type="button" id="msAddRw" style="margin-top:8px">+ Phần thưởng</button>
+      <label class="sp-lbl" for="msMoney">Thưởng khác</label><input class="sp-in" id="msMoney" name="money" placeholder="5.000 tiền mặt, 100 điểm cống hiến…">
+      <label class="sp-lbl" for="msNote">Ghi chú</label><textarea class="sp-ta" id="msNote" name="note" placeholder="Điều kiện mở, giới hạn…"></textarea>
+    </div>
+    <footer><button class="sp-btn" type="button" id="msDel" style="margin-right:auto">Xoá</button><button class="sp-btn" type="button" data-close>Huỷ</button><button class="sp-btn red" type="submit">Lưu</button></footer>
   </form>
 </div>
 
@@ -233,6 +288,7 @@
 
 <script src="/assets/js/config.js"></script>
 <script src="/assets/js/core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/staff.js"></script>
 </body>
 </html>
