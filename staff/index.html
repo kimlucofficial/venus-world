@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/onyx.css">
-<link rel="stylesheet" href="/assets/css/staff.css">
+<link rel="stylesheet" href="/assets/css/staff.css?v=20261219c">
 </head>
 <body class="staff">
 
@@ -49,12 +49,6 @@
   <section class="sp-pane" id="tab-home">
     <div class="sp-head">
       <div><h1>Bảng <em>điều khiển</em></h1><p id="today"></p></div>
-    </div>
-    <div class="sp-stats">
-      <div class="sp-stat"><b id="stDoing">0</b><span>Việc đang làm</span></div>
-      <div class="sp-stat"><b id="stTodo">0</b><span>Việc cần làm</span></div>
-      <div class="sp-stat"><b id="stRecipe">0</b><span>Công thức chế tạo</span></div>
-      <div class="sp-stat"><b id="stMission">0</b><span>Nhiệm vụ</span></div>
     </div>
 
     <div class="sp-grid">
@@ -201,26 +195,35 @@
       <label>Mức chuẩn nghề sạch<input class="sp-in" id="cfBase" type="number" min="0" step="500"><span>$ / giờ / người</span></label>
       <label>Nghề bẩn được gấp<input class="sp-in" id="cfMul" type="number" min="1" step="0.1"><span>lần (bù rủi ro PD)</span></label>
       <label>Thu hồi mục tiêu<input class="sp-in" id="cfRec" type="number" min="0" max="100" step="5"><span>% tiền in ra</span></label>
+      <label>Thuế hoá đơn DN<input class="sp-in" id="cfBill" type="number" min="0" max="100" step="1"><span>% mỗi bill doanh nghiệp bị thu</span></label>
     </div>
 
-    <div class="sp-stats tr-stats">
-      <div class="sp-stat"><b id="tsIn">0</b><span>Tiền in ra / giờ (toàn server, ước)</span></div>
-      <div class="sp-stat"><b id="tsOut">0</b><span>Tiền thu hồi / giờ</span></div>
-      <div class="sp-stat"><b id="tsRec">0%</b><span id="tsRecL">Tỉ lệ thu hồi</span></div>
-      <div class="sp-stat"><b id="tsBad">0</b><span>Nguồn đang lệch</span></div>
-    </div>
     <div class="tr-verdict" id="trVerdict"></div>
 
     <div class="tr-bar">
       <div class="sp-seg" id="trSeg" role="tablist" aria-label="Thương mại">
-        <button type="button" data-k="sach" aria-selected="true">Thương mại sạch <i></i></button>
+        <button type="button" data-k="map" aria-selected="true">Sơ đồ dòng tiền</button>
+        <button type="button" data-k="sach" aria-selected="false">Thương mại sạch <i></i></button>
         <button type="button" data-k="ban" aria-selected="false">Thương mại bẩn <i></i></button>
         <button type="button" data-k="dn" aria-selected="false">Doanh nghiệp <i></i></button>
         <button type="button" data-k="sink" aria-selected="false">Thu hồi tiền <i></i></button>
+        <button type="button" data-k="kg" aria-selected="false">Cân nặng &amp; cốp xe</button>
       </div>
       <button class="sp-btn red" type="button" id="trAdd">+ Thêm</button>
     </div>
     <div class="tbl tr-tbl" id="trList"></div>
+    <div id="kgWrap" class="kg" hidden></div>
+    <div id="trMapWrap" hidden>
+      <div class="mm-bar" id="mmBarT">
+        <input class="sp-in" id="mmSearchT" placeholder="Tìm nguồn tiền, vật phẩm, khoản thu hồi…">
+        <button class="sp-btn" type="button" data-mm="open">Mở hết</button>
+        <button class="sp-btn" type="button" data-mm="close">Thu gọn</button>
+        <button class="sp-btn" type="button" data-mm="fit">Vừa màn hình</button>
+        <button class="sp-btn" type="button" data-mm="out" aria-label="Thu nhỏ">−</button>
+        <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
+      </div>
+      <div class="mm" id="mmT"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
+    </div>
     <p class="mm-tip">Bấm vào một dòng để sửa giá, thời gian và xem lý do + gợi ý cân bằng. Số lượng có thể là số lẻ (ví dụ 0,25 = ra 25% số lần).</p>
   </section>
 
@@ -270,9 +273,12 @@
         <div><label class="sp-lbl" for="rcLabel">Tên hiển thị</label><input class="sp-in" id="rcLabel" name="label" placeholder="Lockpick" required></div>
         <div><label class="sp-lbl" for="rcName">Mã item</label><input class="sp-in" id="rcName" name="item" placeholder="lockpick (không bắt buộc)"></div>
       </div>
+      <div class="sp-ing-hint" id="rcHint"></div>
       <div class="sp-row">
         <div><label class="sp-lbl" for="rcCount">Số lượng nhận</label><input class="sp-in" id="rcCount" name="count" type="number" min="1" step="1" value="1" required></div>
         <div><label class="sp-lbl" for="rcTime">Thời gian (giây)</label><input class="sp-in" id="rcTime" name="time" type="number" min="0" step="0.5" value="5" required></div>
+        <div><label class="sp-lbl" for="rcRate">Tỉ lệ thành công (%)</label><input class="sp-in" id="rcRate" name="rate" type="number" min="0" max="100" step="any" value="100"></div>
+        <div><label class="sp-lbl" for="rcFee">Phí ghép ($)</label><input class="sp-in" id="rcFee" name="fee" type="number" min="0" step="any" placeholder="0"></div>
       </div>
       <label class="sp-lbl">Nguyên liệu</label>
       <div class="sp-ings" id="rcIngs"></div>
@@ -295,6 +301,7 @@
         <div><label class="sp-lbl" for="mtLabel">Tên hiển thị</label><input class="sp-in" id="mtLabel" name="label" placeholder="Sắt Vụn" required></div>
         <div><label class="sp-lbl" for="mtCode">Mã item</label><input class="sp-in" id="mtCode" name="code" placeholder="satvun (không bắt buộc)"></div>
       </div>
+      <div class="sp-ing-hint" id="mtHint"></div>
       <label class="sp-lbl" for="mtCat">Nguồn thuộc</label><select class="sp-sel" id="mtCat" name="cat"></select>
       <label class="sp-lbl" for="mtJob">Nghề</label><input class="sp-in" id="mtJob" name="job" list="jobList" placeholder="Câu cá, Đào đá, Giao hàng bẩn…">
       <datalist id="jobList"></datalist>
@@ -344,6 +351,7 @@
         <div><label class="sp-lbl" for="trCd">Cooldown (phút)</label><input class="sp-in" id="trCd" name="cd" type="number" min="0" step="any"></div>
         <div><label class="sp-lbl" for="trShare">Chia cho (người)</label><input class="sp-in" id="trShare" name="share" type="number" min="1" step="1"></div>
         <div><label class="sp-lbl" for="trNguoi">Số người làm cùng lúc (ước)</label><input class="sp-in" id="trNguoi" name="nguoi" type="number" min="0" step="1"></div>
+        <div><label class="sp-lbl" for="trHeso">Hệ số cấp (× mức chuẩn)</label><input class="sp-in" id="trHeso" name="heso" type="number" min="0.1" step="0.05" placeholder="1"></div>
       </div>
       <label class="sp-lbl">Thu mỗi vòng <span class="tr-h">(tên · giá · số lượng trung bình)</span></label>
       <div class="sp-ings" id="trOuts"></div>
@@ -478,7 +486,7 @@
 <script src="/assets/js/config.js"></script>
 <script src="/assets/js/core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/assets/js/data-staff-seed.js"></script>
-<script src="/assets/js/staff.js"></script>
+<script src="/assets/js/data-staff-seed.js?v=3"></script>
+<script src="/assets/js/staff.js?v=20261219c"></script>
 </body>
 </html>

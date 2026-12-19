@@ -135,6 +135,7 @@
   function mutate(key, fn, logText){
     busy = true;
     return save(key, fn).then(function(ok){
+      if (typeof logText === 'function') logText = logText();
       if (ok && logText) return save('log', function(a){ a.unshift({ who: ME, text: logText, at: Date.now() }); a.length = Math.min(a.length, LOG_MAX); });
     }).then(function(){ busy = false; renderAll(); });
   }
@@ -356,8 +357,15 @@
     return out;
   }
   /* mô tả nguồn của 1 nguyên liệu: { label, text, miss } */
+  /* màu nghề sạch / nghề bẩn */
+  function kindCls(name){
+    var m = matByCode(baseName(name)); if (m && (m.cat === 'sach' || m.cat === 'ban')) return ' k-' + m.cat;
+    var f = fold(name).trim(), k = '';
+    ((DB.trade && DB.trade.items) || []).forEach(function(e){ if (!k && (e.kind === 'sach' || e.kind === 'ban') && e.outs.some(function(o){ return fold(o.name).trim() === f; })) k = ' k-' + e.kind; });
+    return k;
+  }
   function srcOf(code){
-    var m = matByCode(code), pb = producedBy(code);
+    code = baseName(code); var m = matByCode(code), pb = producedBy(code);
     if (m){ var c = findSrc(m.cat); return { label: m.label, text: (c ? c.ten + ' · ' : '') + m.src, miss: false }; }
     if (pb.length) return { label: '', text: 'Chế tạo ở ' + pb.map(function(b){ return b.ten; }).join(', '), miss: false };
     return { label: '', text: 'chưa ghi nguồn', miss: true };
@@ -460,7 +468,8 @@
     if (!list.length){ box.innerHTML = '<p class="sp-empty">' + (q ? 'Không tìm thấy công thức' : 'Bàn này chưa có công thức') + '</p>'; return; }
     box.innerHTML = list.map(function(it){
       return '<div class="sp-rc" data-id="' + esc(it.id) + '"><h4>' + esc(it.label) + '</h4><code>' + esc(it.name) + '</code>'
-        + '<div class="meta"><span>Nhận <b>×' + esc(it.count) + '</b></span><span>Thời gian <b>' + esc(it.time) + ' giây</b></span></div>'
+        + '<div class="meta"><span>Nhận <b>×' + esc(it.count) + '</b></span><span>Thời gian <b>' + esc(it.time) + ' giây</b></span>'
+        + '<span>Tỉ lệ <b>' + (it.rate == null ? 100 : it.rate) + '%</b></span>' + (+it.fee ? '<span>Phí <b>' + (+it.fee).toLocaleString('vi-VN') + '$</b></span>' : '') + '</div>'
         + (it.ingredients.length ? '<ul>' + it.ingredients.map(function(g){
           var sr = srcOf(g.name);
           return '<li><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(g.name) + '</code>' : esc(g.name))
@@ -485,7 +494,7 @@
       var v = code.value.trim();
       if (!v){ hint.textContent = ''; hint.className = 'sp-ing-hint'; return; }
       var sr = srcOf(v);
-      hint.textContent = (sr.label ? sr.label + ' — ' : '') + sr.text;
+      hint.innerHTML = esc((sr.label ? sr.label + ' — ' : '') + sr.text) + whereHtml(v, rcForm.label.value.trim() ? 'Dùng để chế: ' + rcForm.label.value.trim() : null);
       hint.className = 'sp-ing-hint' + (sr.miss ? ' miss' : '');
     };
     code.addEventListener('input', upd); upd();
@@ -498,11 +507,18 @@
     $('#rcTitle').textContent = it ? 'Sửa công thức' : 'Công thức mới';
     rcForm.label.value = it ? it.label : ''; rcForm.item.value = it ? it.name : '';
     rcForm.count.value = it ? it.count : 1; rcForm.time.value = it ? it.time : 5; rcForm.note.value = it ? (it.note || '') : '';
+    rcForm.rate.value = it && it.rate != null ? it.rate : 100; rcForm.fee.value = it && +it.fee ? it.fee : '';
     ingBox.innerHTML = '';
     (it && it.ingredients.length ? it.ingredients : [{ name: '', qty: 1 }]).forEach(function(g){ ingRow(g.name, g.qty); });
-    openModal(rcModal);
+    rcHintUpd(); openModal(rcModal);
   }
   $('#addRecipe').addEventListener('click', function(){ if (findBench(curBench)) openRecipe(null); });
+  function rcHintUpd(){
+    var n = rcForm.item.value.trim() || rcForm.label.value.trim(), cur = editId, dup = [];
+    benches().forEach(function(b){ b.items.forEach(function(it){ if (it.id !== cur && n && (itemKey(it.name) === itemKey(n))) dup.push(b.ten + ' → ' + it.label); }); });
+    $('#rcHint').innerHTML = (dup.length ? '<i class="where">Món này đã có công thức: ' + esc(dup.join(' · ')) + '</i>' : '') + whereHtml(n, rcForm.label.value.trim() ? 'Công thức: ' + rcForm.label.value.trim() : null);
+  }
+  rcForm.label.addEventListener('input', rcHintUpd); rcForm.item.addEventListener('input', rcHintUpd);
   rcForm.addEventListener('submit', function(e){
     e.preventDefault();
     var ings = $$('.sp-ing', ingBox).map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), qty: +i[1].value }; })
@@ -510,7 +526,8 @@
     var bad = ings.filter(function(g){ return !(g.qty > 0); })[0];
     if (bad){ say('Số lượng của "' + bad.name + '" phải lớn hơn 0'); return; }
     var data = { label: rcForm.label.value.trim(), name: rcForm.item.value.trim() || rcForm.label.value.trim(), count: Math.max(1, Math.round(+rcForm.count.value || 1)),
-      time: Math.max(0, +rcForm.time.value || 0), note: rcForm.note.value.trim(), ingredients: ings, by: ME, at: Date.now() };
+      time: Math.max(0, +rcForm.time.value || 0), rate: Math.max(0, Math.min(100, rcForm.rate.value === '' ? 100 : +rcForm.rate.value)), fee: Math.max(0, +rcForm.fee.value || 0),
+      note: rcForm.note.value.trim(), ingredients: ings, by: ME, at: Date.now() };
     var bid = curBench, id = editId, bn = findBench(bid);
     mutate('crafting', function(c){
       c.benches.forEach(function(b){
@@ -559,7 +576,7 @@
       out.push('        items = {');
       b.items.forEach(function(it){
         var ing = it.ingredients.map(function(g){ var mm = matByCode(g.name), k = mm && mm.code ? mm.code : g.name; return (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : '[' + luaStr(k) + ']') + ' = ' + g.qty; }).join(', ');
-        out.push('            { name = ' + luaStr(it.name) + ', ingredients = { ' + ing + ' }, duration = ' + Math.round(it.time * 1000) + ', count = ' + it.count + ' }, -- ' + it.label.replace(/\n/g, ' '));
+        out.push('            { name = ' + luaStr(it.name) + ', ingredients = { ' + ing + ' }, duration = ' + Math.round(it.time * 1000) + ', count = ' + it.count + ' }, -- ' + it.label.replace(/\n/g, ' ') + ' · tỉ lệ ' + (it.rate == null ? 100 : it.rate) + '%' + (+it.fee ? ' · phí ' + it.fee + '$' : ''));
       });
       out.push('        },');
       out.push('        -- points = { vec3(x, y, z) },');
@@ -632,7 +649,7 @@
     }).sort(function(a, b){ return a.label.localeCompare(b.label, 'vi'); });
     $('#mats').innerHTML = shown.length ? shown.map(function(m){
       var c = findSrc(m.cat), use = usedIn(m.code);
-      return '<div class="sp-mat' + (m.cat === 'ban' ? ' ban' : '') + '" data-id="' + esc(m.id) + '">'
+      return '<div class="sp-mat' + (m.cat === 'ban' ? ' ban' : m.cat === 'sach' ? ' sach' : '') + '" data-id="' + esc(m.id) + '">'
         + '<div class="cat">' + esc(c ? c.ten : '') + (m.job ? ' · ' + esc(m.job) : '') + '</div><h4>' + esc(m.label) + ' <code>' + esc(m.code) + '</code></h4>'
         + '<div class="src"><span>Lấy từ:</span> ' + esc(m.src) + '</div>'
         + (m.note ? '<div class="note">' + esc(m.note) + '</div>' : '')
@@ -660,10 +677,17 @@
     matForm.src.value = m ? m.src : ''; matForm.note.value = m ? (m.note || '') : ''; matForm.job.value = m ? (m.job || '') : '';
     var jobs = []; mats().forEach(function(x){ if (x.job && jobs.indexOf(x.job) < 0) jobs.push(x.job); });
     $('#jobList').innerHTML = jobs.map(function(j){ return '<option value="' + esc(j) + '">'; }).join('');
-    openModal(matModal);
+    mtHintUpd(); openModal(matModal);
     if (presetCode) setTimeout(function(){ matForm.label.focus(); }, 40);
   }
   $('#addMat').addEventListener('click', function(){ openMat(null); });
+  function mtHintUpd(){
+    var l = matForm.label.value.trim(), c = matForm.code.value.trim(), dup = [];
+    mats().forEach(function(m){ if (m.id !== matId && ((l && fold(m.label) === fold(l)) || (c && m.code === c))) dup.push(m.label + ' (' + m.code + ')'); });
+    var w = placesOf(c || l).filter(function(x){ return x.indexOf('Nguyên liệu · ') !== 0; });
+    $('#mtHint').innerHTML = (dup.length ? '<i class="where">Đã có nguyên liệu trùng: ' + esc(dup.join(', ')) + '</i>' : '') + (w.length ? '<i class="where">Đang có ở: ' + esc(w.slice(0, 5).join(' · ')) + '</i>' : '');
+  }
+  matForm.label.addEventListener('input', mtHintUpd); matForm.code.addEventListener('input', mtHintUpd);
   $('#matMissing').addEventListener('click', function(e){ var b = e.target.closest('[data-code]'); if (b) openMat(null, b.getAttribute('data-code')); });
   matForm.addEventListener('submit', function(e){
     e.preventDefault();
@@ -693,7 +717,7 @@
   var ADD_TITLE = { addc: 'Thêm nhóm', addb: 'Thêm bàn chế tạo', addr: 'Thêm công thức', addg: 'Thêm nhóm nhiệm vụ', addm: 'Thêm nhiệm vụ' };
   function MindMap(o){
     var box = $(o.box), stage = $('.mm-stage', box), svg = $('.mm-links', box), nodes = $('.mm-nodes', box), search = $(o.search);
-    var view = { x: 30, y: 30, k: 1 }, fitted = false, closed = {}, map = {}, size = [1, 1];
+    var view = { x: 30, y: 30, k: 1 }, fitted = false, closed = {}, map = {}, size = [1, 1], openAll = false;
     var savedClosed = null; try { savedClosed = sessionStorage.getItem('onyx-mm-' + o.key); } catch(e){}
     try { closed = JSON.parse(savedClosed || '{}') || {}; } catch(e){}
     var needStart = !!o.startClosed && !savedClosed;
@@ -715,9 +739,9 @@
       /* dạng dọc: gốc ở trên, nhánh toả xuống */
       /* dạng dọc: nhánh toả xuống; nhánh nào chỉ còn món cuối thì xếp món thành cột gọn dưới ô cha */
       var tree = o.build(), placed = [], links = [], col = 0;
-      var isLeaf = function(k){ return !k.kids.length || closed[k.key]; };
+      var isLeaf = function(k){ return !k.kids.length || (k.dc ? !(closed[k.key] === 0 || openAll) : closed[k.key]); };
       (function lay(n, y){
-        var open = !closed[n.key], kids = open ? n.kids : [];
+        var open = n.dc ? (closed[n.key] === 0 || openAll) : !closed[n.key], kids = open ? n.kids : [];
         n.y = y; n.w = MM_NW; n.h = MM_H; n.open = open;
         if (kids.length && n.type !== 'root' && kids.every(isLeaf)){
           n.x = col * (MM_NW + MM_HG); col++;
@@ -761,8 +785,8 @@
       var b = e.target.closest('[data-mm]'); if (!b) return;
       var a = b.getAttribute('data-mm');
       if (a === 'fit') fit(); else if (a === 'in') zoom(1.2); else if (a === 'out') zoom(1 / 1.2);
-      else if (a === 'open'){ closed = {}; save(); render(); fit(); }
-      else if (a === 'close'){ closed = {}; o.collapse(closed); save(); render(); fit(); }
+      else if (a === 'open'){ closed = {}; openAll = true; save(); render(); fit(); }
+      else if (a === 'close'){ closed = {}; openAll = false; o.collapse(closed); save(); render(); fit(); }
     });
     /* cuộn = kéo sơ đồ; giữ Ctrl (hoặc Cmd) + cuộn = phóng to / thu nhỏ */
     box.addEventListener('wheel', function(e){
@@ -784,14 +808,17 @@
       var el = e.target.closest('.mm-n'); if (!el) return;
       var n = map[el.getAttribute('data-k')]; if (!n) return;
       var a = e.target.closest('[data-a]'); a = a ? a.getAttribute('data-a') : (n.act || null);
-      if (a === 'tg' || (!a && n.fold)){ if (closed[n.key]) delete closed[n.key]; else closed[n.key] = 1; save(); return render(); }
+      if (a === 'tg' || (!a && n.fold)){ closed[n.key] = n.open ? 1 : 0; if (!n.dc && !n.open) delete closed[n.key]; save(); return render(); }
       o.click(n, a);
     });
     return { render: render, fit: fit };
   }
 
   /* ---------- sơ đồ chế tạo ---------- */
+  /* "WEAPON_MACHETE +5" vẫn là WEAPON_MACHETE (chỉ khác cấp cường hoá) */
+  var baseName = function(n){ return String(n || '').replace(/\s*\+\d+\s*$/, '').trim(); };
   function recipeOf(code){
+    code = baseName(code);
     var hit = null;
     benches().some(function(b){ return b.items.some(function(it){ if (it.name === code){ hit = { bench: b, item: it }; return true; } }); });
     return hit;
@@ -801,14 +828,14 @@
       var key = path + '>' + g.name + gi, sr = srcOf(g.name), sub = recipeOf(g.name), kids = [];
       var mid = !!sub && seen.indexOf(g.name) < 0 && depth < 6;
       if (mid) kids = ingNodes(sub.item, key, seen.concat(g.name), depth + 1);
-      return { key: key, type: 'ing', code: g.name, title: sr.label || (sub ? sub.item.label : g.name), sub: sr.text, q: '×' + g.qty,
-        cls: (sr.miss ? ' miss' : '') + (mid ? ' mid' : ''), kids: kids, find: g.name + ' ' + sr.label + ' ' + sr.text };
+      return { key: key, type: 'ing', dc: mid ? 1 : 0, code: g.name, title: sr.label || (sub ? sub.item.label : g.name) + (/\+\d+\s*$/.test(g.name) ? ' ' + g.name.match(/\+\d+\s*$/)[0] : ''), sub: sr.text, q: '×' + g.qty,
+        cls: (sr.miss ? ' miss' : '') + (mid ? ' mid' : '') + kindCls(g.name), kids: kids, find: g.name + ' ' + sr.label + ' ' + sr.text };
     });
   }
   var craftMap = MindMap({
-    box: '#mm', bar: '#mmBar', search: '#mmSearch', key: 'craft3', startClosed: true,
+    box: '#mm', bar: '#mmBar', search: '#mmSearch', key: 'craft4', startClosed: true,
     visible: function(){ return DB.crafting && !$('#viewMap').hidden && !$('#tab-craft').hidden; },
-    collapse: function(c){ cats().forEach(function(x){ c['c:' + x.id] = 1; }); srcs().forEach(function(x){ c['s:' + x.id] = 1; }); mats().forEach(function(m){ c['j:' + m.cat + ':' + (m.job || 'Chưa ghi nghề')] = 1; }); },
+    collapse: function(c){ cats().forEach(function(x){ c['c:' + x.id] = 1; }); srcs().forEach(function(x){ c['s:' + x.id] = 1; }); benches().forEach(function(b){ c['b:' + b.id] = 1; b.items.forEach(function(it){ c['r:' + it.id] = 1; }); }); mats().forEach(function(m){ c['j:' + m.cat + ':' + (m.job || 'Chưa ghi nghề')] = 1; }); },
     build: function(){
       var total = 0;
       var catN = cats().map(function(c){
@@ -817,7 +844,7 @@
           total += b.items.length; n += b.items.length;
           var rn = b.items.map(function(it){
             var key = 'r:' + it.id;
-            return { key: key, type: 'rc', bench: b.id, id: it.id, title: it.label + (it.count > 1 ? ' ×' + it.count : ''), sub: it.name + ' · ' + it.time + ' giây',
+            return { key: key, type: 'rc', bench: b.id, id: it.id, title: it.label + (it.count > 1 ? ' ×' + it.count : ''), sub: (it.rate == null ? 100 : it.rate) + '% · ' + (+it.fee ? (+it.fee).toLocaleString('vi-VN') + '$ · ' : '') + it.name,
               kids: it.ingredients.length ? ingNodes(it, key, [it.name], 0) : [{ key: key + '>none', type: 'empty', title: 'Không cần nguyên liệu', kids: [] }],
               find: it.label + ' ' + it.name };
           });
@@ -866,12 +893,12 @@
     return { key: 'g:nguon', type: 'group', title: 'Nguyên liệu', sub: list.length + ' món · theo nghề', fold: 1, find: 'nguon nguyen lieu', kids: srcs().map(function(x){
       var mine = list.filter(function(m){ return m.cat === x.id; }), jobs = [];
       mine.forEach(function(m){ var j = m.job || 'Chưa ghi nghề'; if (jobs.indexOf(j) < 0) jobs.push(j); });
-      return { key: 's:' + x.id, type: 'cat', title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1, find: x.ten,
+      return { key: 's:' + x.id, type: 'cat', cls: ' k-' + x.id, title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1, find: x.ten,
         kids: jobs.length ? jobs.map(function(j){
           var ms = mine.filter(function(m){ return (m.job || 'Chưa ghi nghề') === j; });
-          return { key: 'j:' + x.id + ':' + j, type: 'bench', title: j, sub: ms.length + ' món', fold: 1, find: j, kids: ms.map(function(m){
+          return { key: 'j:' + x.id + ':' + j, type: 'bench', cls: ' k-' + x.id, title: j, sub: ms.length + ' món', fold: 1, find: j, kids: ms.map(function(m){
             var tmp = /Mã tạm/.test(m.note || '');
-            return { key: 'm:' + m.id, type: 'ing', matId: m.id, code: m.code, cls: tmp ? ' miss' : '', title: m.label, sub: m.src, kids: [], find: m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '') };
+            return { key: 'm:' + m.id, type: 'ing', matId: m.id, code: m.code, cls: (tmp ? ' miss' : '') + ' k-' + x.id, title: m.label, sub: m.src, kids: [], find: m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '') };
           }) };
         }) : [{ key: 's:' + x.id + '>none', type: 'empty', title: 'Chưa có nguyên liệu', kids: [] }] };
     }) };
@@ -941,6 +968,7 @@
       + '<button class="sp-ic del" type="button" aria-label="Bỏ phần thưởng">×</button>';
     $('button', d).addEventListener('click', function(){ d.remove(); });
     msRw.appendChild(d);
+    hookWhere(d, function(){ return 'Nhiệm vụ: ' + msForm.ten.value.trim(); });
   }
   $('#msAddRw').addEventListener('click', function(){ rwRow(); $('.sp-ing:last-child input', msRw).focus(); });
   function openMission(it, groupId){
@@ -978,11 +1006,45 @@
     closeModal(msModal);
   });
 
+  /* ================= TRÙNG / ĐANG CÓ Ở ĐÂU ================= */
+  /* cả server dùng chung vật phẩm: gõ tên ở đâu cũng báo món đó đang xuất hiện ở chỗ nào khác */
+  function itemKey(name){ name = baseName(name); var m = matByCode(name); return m ? 'm:' + m.code : 'n:' + fold(name).trim(); }
+  function placesOf(name, skip){
+    if (!name || !String(name).trim()) return [];
+    var k = itemKey(name), out = [], add = function(t){ if (t !== skip && out.indexOf(t) < 0) out.push(t); };
+    var same = function(n){ return n && itemKey(n) === k; };
+    mats().forEach(function(m){ if (same(m.code) || same(m.label)) add('Nguyên liệu · ' + (m.job || m.src || '')); });
+    benches().forEach(function(b){ b.items.forEach(function(it){
+      if (same(it.name) || same(it.label)) add('Công thức: ' + it.label);
+      if (it.ingredients.some(function(g){ return same(g.name); })) add('Dùng để chế: ' + it.label);
+    }); });
+    var T = DB.trade || {}, E = DB.events || {};
+    (T.items || []).forEach(function(e){
+      if ((e.outs || []).some(function(o){ return same(o.name); })) add('Thương mại: ' + e.ten);
+      if ((e.costs || []).some(function(o){ return same(o.name); })) add('Chi phí của: ' + e.ten);
+    });
+    (E.gachas || []).forEach(function(g){ if ((g.prizes || []).some(function(p){ return same(p.name); })) add('Lootbox: ' + g.ten); });
+    (E.acts || []).forEach(function(a){ if ((a.rewards || []).some(function(r){ return same(r.name); })) add('Sự kiện: ' + a.ten); });
+    ((DB.missions && DB.missions.items) || []).forEach(function(it){ if ((it.rewards || []).some(function(r){ return same(r.name); })) add('Nhiệm vụ: ' + it.ten); });
+    return out;
+  }
+  function whereHtml(name, skip){
+    var p = placesOf(name, skip); if (!p.length) return '';
+    return '<i class="where">Đang có ở: ' + esc(p.slice(0, 5).join(' · ')) + (p.length > 5 ? ' · +' + (p.length - 5) + ' chỗ khác' : '') + '</i>';
+  }
+  /* gắn dòng gợi ý dưới một hàng nhập (tên ở ô input đầu tiên) */
+  function hookWhere(row, skipFn){
+    var inp = $('input', row), h = $('.sp-ing-hint', row);
+    if (!h){ h = doc.createElement('div'); h.className = 'sp-ing-hint'; row.appendChild(h); }
+    var upd = function(){ h.innerHTML = whereHtml(inp.value.trim(), skipFn ? skipFn() : null); };
+    inp.addEventListener('input', upd); upd();
+  }
+
   /* ================= THƯƠNG MẠI ================= */
   /* Chỉ tính toán và gợi ý — không tự đổi giá. Tiền / giờ = (thu − chi mỗi vòng) × số vòng / giờ ÷ số người chia. */
   var money = function(n){ n = Math.round(n || 0); return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi-VN') + '$'; };
   var num = function(n){ return (Math.round(n * 1000) / 1000).toLocaleString('vi-VN'); };
-  var trKind = 'sach';
+  var trKind = 'map';
   function TR(){
     var t = DB.trade || (DB.trade = clone(DEFAULTS.trade));
     t.cfg = t.cfg || clone(DEFAULTS.trade.cfg); t.items = t.items || []; t.sinks = t.sinks || [];
@@ -993,12 +1055,13 @@
     var rev = 0, cost = 0, noPrice = !e.outs.length;
     e.outs.forEach(function(o){ rev += (+o.price || 0) * (+o.qty || 0); if (!(+o.price > 0)) noPrice = true; });
     e.costs.forEach(function(c){ cost += (+c.price || 0) * (+c.qty || 0); });
+    var billPct = e.kind === 'dn' ? (cfg.bill == null ? 10 : +cfg.bill || 0) : 0, bill = rev * billPct / 100; cost += bill;
     var noCostPrice = e.costs.some(function(c){ return !(+c.price > 0) && (+c.qty > 0); });
     var cyc = (+e.sec || 1) * (1 + (+e.over || 0) / 100);
     var cdSec = (+e.cd || 0) * 60, limited = cdSec > cyc; if (limited) cyc = cdSec;
     var perCycH = 3600 / cyc, share = Math.max(1, +e.share || 1);
     var profit = rev - cost, perH = profit * perCycH / share, revH = rev * perCycH, costH = cost * perCycH;
-    var target = e.kind === 'ban' ? base * mul : base, r = perH / target;
+    var heso = +e.heso > 0 ? +e.heso : 1, target = (e.kind === 'ban' ? base * mul : base) * heso, r = perH / target;
     var st, label, verdict;
     if (rev <= 0){ st = 'na'; label = 'Chưa nhập giá'; verdict = 'Chưa đủ số liệu'; }
     else if (r > 2){ st = 'bad'; label = 'Quá cao'; verdict = 'Không nên để vậy'; }
@@ -1009,12 +1072,13 @@
     var dev = Math.round((r - 1) * 100), why = [], fix = [];
     var nguoi = +e.nguoi || 0, sys = e.src !== 'nguoi-choi';
     if (rev > 0){
-      why.push('Mỗi người kiếm khoảng <b>' + money(perH) + '/giờ</b>, bằng <b>' + Math.round(r * 100) + '%</b> mức chuẩn ' + money(target) + (e.kind === 'ban' ? ' (nghề bẩn được gấp ' + mul + ' lần vì có rủi ro PD)' : '') + '.');
+      why.push('Mỗi người kiếm khoảng <b>' + money(perH) + '/giờ</b>, bằng <b>' + Math.round(r * 100) + '%</b> mức chuẩn ' + money(target) + (e.kind === 'ban' ? ' (nghề bẩn được gấp ' + mul + ' lần vì có rủi ro PD)' : '') + (heso !== 1 ? ', hệ số cấp ×' + num(heso) : '') + '.');
       why.push('1 vòng tính cả đi lại mất ~' + Math.round(cyc) + ' giây' + (limited ? ' (bị giới hạn bởi cooldown ' + e.cd + ' phút)' : '') + ' → ' + num(perCycH) + ' vòng/giờ' + (share > 1 ? ', chia ' + share + ' người' : '') + '.');
       if (sys && nguoi) why.push('Với ~' + nguoi + ' người làm cùng lúc, nguồn này in ra khoảng <b>' + money(revH * nguoi / share) + '/giờ</b> tiền mới vào server.');
       if (!sys) why.push('Tiền đến từ người chơi khác nên <b>không in thêm tiền</b>, chỉ chuyển tay. Phần nguyên liệu nhập từ NPC là tiền bị thu hồi, tốt cho kinh tế.');
       if (sys && cost <= 0) why.push('Không có chi phí mỗi vòng: 100% số tiền làm ra là tiền mới, không thu lại được gì.');
       else if (sys && rev > 0) why.push('Chi phí mỗi vòng thu hồi lại ' + Math.round(cost / rev * 100) + '% số tiền làm ra.');
+      if (bill > 0) why.push('Đã trừ thuế hoá đơn doanh nghiệp ' + billPct + '% (' + money(bill) + ' mỗi vòng) — khoản này bị thu hồi khỏi server.');
       if (noPrice) why.push('Một số dòng thu chưa có giá — kết quả đang thấp hơn thực tế.');
       if (noCostPrice) why.push('Một số dòng chi chưa có giá — nhập giá để tính đúng phần thu hồi.');
       if (r > 1.25){
@@ -1048,22 +1112,24 @@
   function renderTrade(){
     if (!DB.trade) return;
     var T = TR(), cfg = T.cfg;
-    ['cfBase', 'cfMul', 'cfRec'].forEach(function(id, i){ var el = $('#' + id); if (doc.activeElement !== el) el.value = [cfg.base, cfg.mul, cfg.recover][i]; });
+    ['cfBase', 'cfMul', 'cfRec', 'cfBill'].forEach(function(id, i){ var el = $('#' + id); if (doc.activeElement !== el) el.value = [cfg.base, cfg.mul, cfg.recover, cfg.bill == null ? 10 : cfg.bill][i]; });
     var E = economy();
-    $('#tsIn').textContent = money(E.inH); $('#tsOut').textContent = money(E.outH);
-    $('#tsRec').textContent = Math.round(E.rec) + '%'; $('#tsRecL').textContent = 'Tỉ lệ thu hồi (mục tiêu ' + cfg.recover + '%)';
-    $('#tsBad').textContent = E.bad;
     var v = $('#trVerdict'), goal = +cfg.recover || 0;
     if (!E.inH){ v.className = 'tr-verdict'; v.innerHTML = 'Chưa có nguồn nào có giá để tính.'; }
     else if (E.rec < goal * .6){ v.className = 'tr-verdict bad'; v.innerHTML = '<b>Thu hồi quá ít (' + Math.round(E.rec) + '% / mục tiêu ' + goal + '%).</b> Mỗi giờ server dư ra khoảng ' + money(E.inH - E.outH) + ' — tiền sẽ mất giá nhanh. Cần thêm khoản thu hồi ở mục "Thu hồi tiền" hoặc giảm các nguồn đang đỏ.'; }
     else if (E.rec < goal){ v.className = 'tr-verdict warn'; v.innerHTML = '<b>Thu hồi còn thiếu (' + Math.round(E.rec) + '% / ' + goal + '%).</b> Cần thu thêm khoảng ' + money(E.inH * goal / 100 - E.outH) + '/giờ để đạt mục tiêu.'; }
     else { v.className = 'tr-verdict ok'; v.innerHTML = '<b>Thu hồi đạt mục tiêu (' + Math.round(E.rec) + '%).</b> Tiền in ra và tiền thu lại đang cân.'; }
+    if (E.inH) v.innerHTML += '<small>In ra ~' + money(E.inH) + '/giờ · thu hồi ~' + money(E.outH) + '/giờ' + (E.bad ? ' · ' + E.bad + ' nguồn đang lệch' : '') + '</small>';
 
     var cnt = { sach: 0, ban: 0, dn: 0, sink: T.sinks.length };
     T.items.forEach(function(e){ cnt[e.kind] = (cnt[e.kind] || 0) + 1; });
-    $$('#trSeg button').forEach(function(b){ var k = b.getAttribute('data-k'); b.setAttribute('aria-selected', k === trKind); $('i', b).textContent = cnt[k] || 0; });
+    $$('#trSeg button').forEach(function(b){ var k = b.getAttribute('data-k'), i = $('i', b); b.setAttribute('aria-selected', k === trKind); if (i) i.textContent = cnt[k] || 0; });
 
     var box = $('#trList');
+    $('#trMapWrap').hidden = trKind !== 'map'; box.hidden = trKind === 'map' || trKind === 'kg'; $('#trAdd').hidden = trKind === 'map' || trKind === 'kg';
+    $('#kgWrap').hidden = trKind !== 'kg';
+    if (trKind === 'map'){ tradeMap.render(); return; }
+    if (trKind === 'kg'){ renderKg(); return; }
     if (trKind === 'sink'){
       var gs = ((DB.events && DB.events.gachas) || []).filter(function(g){ return g.cur === 'tien' && +g.price > 0; });
       box.innerHTML = (T.sinks.length || gs.length) ? '<table><thead><tr><th>Khoản thu hồi</th><th class="n">Giá / lần</th><th class="n">Lần / giờ / người</th><th class="n">Số người</th><th class="n">Thu hồi / giờ</th></tr></thead><tbody>'
@@ -1077,18 +1143,162 @@
     box.innerHTML = list.length ? '<table><thead><tr><th>Nguồn</th><th class="n">1 vòng</th><th class="n">Thu / vòng</th><th class="n">Chi / vòng</th><th class="n">Lãi / giờ / người</th><th>So với chuẩn</th><th>Đánh giá</th></tr></thead><tbody>'
       + list.map(function(e){
         var a = analyze(e), w = Math.min(100, a.r / 3 * 100), col = { ok: '#7fe08a', warn: '#e8a24a', bad: 'var(--red)', low: '#9fb4d8', na: '#3a3132' }[a.st];
-        return '<tr class="row" data-tr="' + esc(e.id) + '"><td><b>' + esc(e.ten) + '</b><small>' + esc(e.job || '') + (e.src === 'nguoi-choi' ? ' · tiền từ người chơi' : '') + (+e.cd ? ' · cooldown ' + e.cd + ' phút' : '') + '</small></td>'
+        return '<tr class="row k-' + e.kind + '" data-tr="' + esc(e.id) + '"><td><b>' + esc(e.ten) + '</b><small>' + esc(e.job || '') + (e.src === 'nguoi-choi' ? ' · tiền từ người chơi' : '') + (+e.cd ? ' · cooldown ' + e.cd + ' phút' : '') + '</small></td>'
           + '<td class="n">' + Math.round(a.cyc) + ' giây</td><td class="n">' + money(a.rev) + '</td><td class="n">' + (a.cost ? money(a.cost) : '—') + '</td>'
           + '<td class="n"><b>' + (a.rev > 0 ? money(a.perH) : '—') + '</b></td>'
           + '<td><div class="tr-meter" title="Vạch giữa = 100% mức chuẩn, vùng xanh = 80–125%"><em style="left:' + (80 / 3) + '%;width:' + (45 / 3) + '%"></em><i style="width:' + w + '%;background:' + col + '"></i><u style="left:33.33%"></u></div><small>' + (a.rev > 0 ? (a.dev > 0 ? '+' : '') + a.dev + '% so với chuẩn' : 'chưa tính được') + '</small></td>'
           + '<td><span class="chip ' + a.st + '">' + a.label + '</span><small>' + a.verdict + '</small></td></tr>';
       }).join('') + '</tbody></table>' : '<p class="sp-empty" style="padding:16px">Chưa có nguồn nào trong mục này. Bấm + Thêm.</p>';
   }
+
+  /* ---------- cân nặng: sức chứa bản thân, balo, cốp xe theo dòng xe, kg từng món ---------- */
+  function KGD(){
+    var T = TR(); T.kg = T.kg || { player: 30, slots: 40, balo: [], trunks: [], items: [] };
+    var k = T.kg; k.balo = k.balo || []; k.trunks = k.trunks || []; k.items = k.items || []; return k;
+  }
+  function kgOf(name){
+    var K = KGD(), f = fold(baseName(name)).trim(), m = matByCode(name), alt = m ? fold(m.label).trim() : '', code = m ? m.code : '';
+    for (var i = 0; i < K.items.length; i++){ var n = fold(K.items[i].name).trim(); if (n === f || (alt && n === alt) || (code && K.items[i].name === code)) return +K.items[i].kg; }
+    return null;
+  }
+  function priceOf(name){
+    var f = fold(name).trim(), p = 0;
+    TR().items.forEach(function(e){ e.outs.forEach(function(o){ if (fold(o.name).trim() === f && +o.price > p) p = +o.price; }); });
+    return p;
+  }
+  function kgNames(){
+    var seen = {}, out = [];
+    var add = function(n, from){ n = String(n || '').trim(); if (!n || /^WEAPON_|vũ khí \+|cùng tier|bất kỳ/i.test(n)) return; var m = matByCode(n); if (m) n = m.label; var f = fold(n).trim(); if (seen[f]) return; seen[f] = 1; out.push({ name: n, from: from }); };
+    TR().items.forEach(function(e){ e.outs.forEach(function(o){ if (!/^tiền thưởng|^phí sửa/i.test(o.name)) add(o.name, e.ten); }); });
+    mats().forEach(function(m){ add(m.label || m.code, m.src || ''); });
+    KGD().items.forEach(function(x){ add(x.name, ''); });
+    return out;
+  }
+  function kgCap(){ var K = KGD(), b = 0; K.balo.forEach(function(x){ b = Math.max(b, +x.kg || 0); }); return { me: +K.player || 0, best: (+K.player || 0) + b }; }
+  function kgAnalyze(e){
+    var kg = 0, miss = 0, val = 0;
+    e.outs.forEach(function(o){ var w = kgOf(o.name); if (w == null){ if (!/^tiền thưởng|^phí sửa/i.test(o.name)) miss++; return; } kg += w * (+o.qty || 0); val += (+o.price || 0) * (+o.qty || 0); });
+    var cap = kgCap(), a = analyze(e), cyc = a.cyc;
+    if (!(kg > 0)) return { kg: 0, miss: miss, st: 'na', label: miss ? 'Chưa nhập kg' : 'Không nặng', note: miss ? 'Nhập kg cho các món ra của nghề này.' : 'Thưởng bằng tiền, không chiếm túi.' };
+    var n1 = cap.me / kg, m1 = n1 * cyc / 60, n2 = cap.best / kg, m2 = n2 * cyc / 60, bag = val / kg * cap.me;
+    var st, label, note;
+    if (m1 < 5){ st = 'bad'; label = 'Đầy quá nhanh'; note = 'Đầy túi sau ~' + Math.max(1, Math.round(m1)) + ' phút: phải chạy đi bán liên tục. Giảm kg món ra, cho bán tại chỗ hoặc bắt dùng xe.'; }
+    else if (m1 < 15){ st = 'warn'; label = 'Hơi nhanh'; note = 'Đầy túi sau ~' + Math.round(m1) + ' phút, có balo lớn ~' + Math.round(m2) + ' phút. Hợp lý nếu điểm bán gần.'; }
+    else if (m1 <= 60){ st = 'ok'; label = 'Hợp lý'; note = 'Đầy túi sau ~' + Math.round(m1) + ' phút, có balo lớn ~' + Math.round(m2) + ' phút.'; }
+    else { st = 'low'; label = 'Rất nhẹ'; note = 'Làm hơn 1 tiếng mới đầy túi: không cần xe. Có thể tăng kg để người chơi phải dùng xe, chở nhiều thì có rủi ro bị cướp.'; }
+    if (e.kind === 'ban' && bag > 0) note += ' 1 túi đầy đáng ~' + money(bag) + ' — bị bắt / bị cướp là mất cả túi.';
+    return { kg: kg, miss: miss, cyc: cyc, n1: n1, m1: m1, m2: m2, bag: bag, st: st, label: label, note: note };
+  }
+  function renderKg(){
+    var box = $('#kgWrap'); if (box.contains(doc.activeElement) && doc.activeElement.tagName === 'INPUT') return;
+    var K = KGD(), cap = kgCap(), T = TR();
+    var cell = function(attr, v, step){ return '<input class="sp-in kg-in" type="number" min="0" step="' + (step || 'any') + '" ' + attr + ' value="' + esc(v == null ? '' : v) + '">'; };
+    var h = '<div class="kg-top">'
+      + '<label>Sức chứa bản thân<span>kg, chưa đeo balo</span>' + cell('data-kgp="player"', K.player, 1) + '</label>'
+      + '<label>Số ô túi bản thân<span>ô</span>' + cell('data-kgp="slots"', K.slots, 1) + '</label>'
+      + '<p>Tối đa khi đeo balo lớn nhất: <b>' + num(cap.best) + ' kg</b>. Cân nặng của mọi món ra ở Thương mại được tính theo bảng này để biết bao lâu đầy túi và 1 túi đáng bao nhiêu tiền.</p></div>';
+    h += '<h3 class="kg-h">Balo <button class="sp-btn sm" type="button" data-kgadd="balo">+ Balo</button></h3><div class="tbl tr-tbl"><table><thead><tr><th>Balo</th><th class="n">Cộng thêm (kg)</th><th class="n">Tổng khi đeo</th><th></th></tr></thead><tbody>'
+      + K.balo.map(function(b, i){ return '<tr><td><input class="sp-in kg-txt" data-kgb="' + i + '" data-f="ten" value="' + esc(b.ten) + '"></td><td class="n">' + cell('data-kgb="' + i + '" data-f="kg"', b.kg) + '</td><td class="n">' + num((+K.player || 0) + (+b.kg || 0)) + ' kg</td><td class="n"><button class="sp-ic del" type="button" data-kgdel="balo" data-i="' + i + '" aria-label="Xoá">×</button></td></tr>'; }).join('')
+      + '</tbody></table></div>';
+    h += '<h3 class="kg-h">Cốp xe theo dòng xe <small>class GTA 0–22, dùng cho ox_inventory</small></h3><div class="tbl tr-tbl"><table><thead><tr><th>Dòng xe</th><th>Ví dụ</th><th class="n">Cốp (kg)</th><th class="n">Số ô</th><th class="n">Bằng mấy túi người</th></tr></thead><tbody>'
+      + K.trunks.map(function(t, i){ return '<tr><td><b>' + esc(t.ten) + '</b><small>class ' + t.cls + '</small></td><td><small>' + esc(t.vd || '') + '</small></td><td class="n">' + cell('data-kgt="' + i + '" data-f="kg"', t.kg) + '</td><td class="n">' + cell('data-kgt="' + i + '" data-f="slots"', t.slots, 1) + '</td><td class="n">' + (cap.me ? num(Math.round((+t.kg || 0) / cap.me * 10) / 10) : '—') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>';
+    var rows = T.items.map(function(e){ return { e: e, k: kgAnalyze(e) }; });
+    h += '<h3 class="kg-h">Nghề × túi đồ</h3><div class="tbl tr-tbl"><table><thead><tr><th>Nguồn</th><th class="n">kg / vòng</th><th class="n">Đầy túi sau</th><th class="n">1 túi đầy đáng</th><th>Đánh giá</th></tr></thead><tbody>'
+      + rows.map(function(x){ var k = x.k; return '<tr class="k-' + x.e.kind + '"><td><b>' + esc(x.e.ten) + '</b><small>' + esc(x.e.job || '') + '</small></td><td class="n">' + (k.kg ? num(Math.round(k.kg * 100) / 100) : '—') + '</td><td class="n">' + (k.m1 ? Math.round(k.m1) + ' phút<small>' + Math.floor(k.n1) + ' vòng</small>' : '—') + '</td><td class="n">' + (k.bag ? money(k.bag) : '—') + '</td><td><span class="chip ' + k.st + '">' + k.label + '</span><small>' + k.note + '</small></td></tr>'; }).join('')
+      + '</tbody></table></div>';
+    var names = kgNames();
+    h += '<h3 class="kg-h">Cân nặng từng món <small>' + names.length + ' món · gõ thẳng vào ô kg</small> <button class="sp-btn sm" type="button" data-kgexp>Xuất Lua (ox_inventory)</button></h3><div class="tbl tr-tbl"><table><thead><tr><th>Món</th><th>Ở đâu ra</th><th class="n">kg / món</th><th class="n">Giá bán</th><th class="n">$ / kg</th></tr></thead><tbody>'
+      + names.map(function(n){ var w = kgOf(n.name), p = priceOf(n.name);
+        return '<tr class="' + kindCls(n.name).trim() + '"><td><b>' + esc(n.name) + '</b></td><td><small>' + esc(n.from || '') + '</small></td><td class="n">' + cell('data-kgi="' + esc(n.name) + '"', w, 'any') + (w == null ? '<small class="kg-miss">chưa nhập</small>' : '') + '</td><td class="n">' + (p ? money(p) : '—') + '</td><td class="n">' + (p && w ? money(p / w) : '—') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>';
+    box.innerHTML = h;
+  }
+  $('#kgWrap').addEventListener('change', function(ev){
+    var t = ev.target; if (!t.matches('input')) return;
+    var v = t.classList.contains('kg-txt') ? t.value.trim() : (t.value === '' ? null : +t.value);
+    var lbl;
+    mutate('trade', function(){
+      var K = KGD();
+      if (t.hasAttribute('data-kgp')){ K[t.getAttribute('data-kgp')] = v || 0; lbl = 'đổi ' + (t.getAttribute('data-kgp') === 'player' ? 'sức chứa bản thân' : 'số ô túi') + ' thành ' + v; }
+      else if (t.hasAttribute('data-kgb')){ var b = K.balo[+t.getAttribute('data-kgb')]; if (b){ b[t.getAttribute('data-f')] = t.getAttribute('data-f') === 'kg' ? (v || 0) : v; lbl = 'sửa balo "' + b.ten + '"'; } }
+      else if (t.hasAttribute('data-kgt')){ var tr = K.trunks[+t.getAttribute('data-kgt')]; if (tr){ tr[t.getAttribute('data-f')] = v || 0; lbl = 'đổi cốp ' + tr.ten + ' (' + t.getAttribute('data-f') + ' = ' + (v || 0) + ')'; } }
+      else if (t.hasAttribute('data-kgi')){
+        var n = t.getAttribute('data-kgi'), f = fold(n).trim(), hit = K.items.filter(function(x){ return fold(x.name).trim() === f; })[0];
+        if (v == null){ K.items = K.items.filter(function(x){ return x !== hit; }); } else if (hit) hit.kg = v; else K.items.push({ name: n, kg: v });
+        lbl = 'đặt cân nặng "' + n + '" = ' + (v == null ? 'trống' : v + ' kg');
+      }
+    }, function(){ return lbl || 'sửa cân nặng'; }).then(function(){ renderKg(); });
+  });
+  $('#kgWrap').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-kgadd],[data-kgdel],[data-kgexp]'); if (!b) return;
+    if (b.hasAttribute('data-kgexp')) return kgExport();
+    if (b.hasAttribute('data-kgadd')) mutate('trade', function(){ KGD().balo.push({ id: uid(), ten: 'Balo mới', kg: 10 }); }, 'thêm balo').then(renderKg);
+    else { var i = +b.getAttribute('data-i'), K = KGD(), x = K.balo[i]; if (x && confirm('Xoá "' + x.ten + '"?')) mutate('trade', function(){ KGD().balo.splice(i, 1); }, 'xoá balo "' + x.ten + '"').then(renderKg); }
+  });
+  function kgExport(){
+    var K = KGD(), L = ['-- Onyx: cân nặng từ Staff Panel (ox_inventory dùng gram)', '-- server.cfg:', 'setr inventory:weight ' + Math.round((+K.player || 0) * 1000), 'setr inventory:slots ' + (+K.slots || 0), '', '-- data/items.lua: sửa weight của các item', '--[['];
+    K.items.forEach(function(x){ var m = matByCode(x.name); L.push(("['" + (m ? m.code : x.name) + "']").padEnd(36) + ' = { weight = ' + Math.round((+x.kg || 0) * 1000) + ' }, -- ' + x.name); });
+    L.push(']]', '', '-- data/vehicles.lua: trunk theo class { số ô, gram }', 'trunk = {');
+    K.trunks.forEach(function(t){ L.push('\t[' + t.cls + '] = { ' + (+t.slots || 0) + ', ' + Math.round((+t.kg || 0) * 1000) + ' }, -- ' + t.ten); });
+    L.push('}', '', '-- Balo (cộng thêm sức chứa)');
+    K.balo.forEach(function(b){ L.push('-- ' + b.ten + ': +' + b.kg + ' kg'); });
+    download('onyx-cannang-' + stamp() + '.lua', L.join('\n') + '\n', 'text/plain');
+  }
+  /* ---------- sơ đồ dòng tiền: tiền vào → vật phẩm → bán / chế tạo, và tiền thu hồi ---------- */
+  var tradeMap = MindMap({
+    box: '#mmT', bar: '#mmBarT', search: '#mmSearchT', key: 'trade1', startClosed: true,
+    visible: function(){ return DB.trade && !$('#tab-trade').hidden && !$('#trMapWrap').hidden; },
+    collapse: function(c){ TR().items.forEach(function(e){ c['te:' + e.id] = 1; }); c['g:cost'] = 1; },
+    build: function(){
+      var T = TR(), E = economy(), EVd = DB.events || {};
+      var usedIn = function(name){ var r = []; benches().forEach(function(b){ b.items.forEach(function(it){ if (it.ingredients.some(function(g){ return itemKey(g.name) === itemKey(name); })) r.push(it.label); }); }); return r; };
+      var KN = { sach: 'Thương mại sạch', ban: 'Thương mại bẩn', dn: 'Doanh nghiệp' };
+      var inKids = ['sach', 'ban', 'dn'].map(function(k){
+        var list = T.items.filter(function(e){ return e.kind === k; });
+        return { key: 'ti:' + k, type: 'cat', cls: ' k-' + k, title: KN[k], sub: list.length + ' nguồn', fold: 1, find: KN[k], kids: list.length ? list.map(function(e){
+          var a = analyze(e);
+          return { key: 'te:' + e.id, type: 'bench', trId: e.id, cls: ' st-' + a.st + ' k-' + e.kind, title: e.ten, sub: (a.rev > 0 ? money(a.perH) + '/giờ · ' : '') + a.label, find: e.ten + ' ' + (e.job || ''),
+            kids: e.outs.map(function(o, i){
+              var u = usedIn(o.name);
+              return { key: 'to:' + e.id + ':' + i, type: 'ing', trId: e.id, cls: (u.length ? '' : ' money-in') + ' k-' + e.kind, title: o.name + (+o.qty !== 1 ? ' ×' + num(+o.qty) : ''),
+                sub: (+o.price ? money(o.price) + ' → bán' : 'chưa có giá') + (u.length ? ' · chế ' + u.slice(0, 2).join(', ') + (u.length > 2 ? '…' : '') : ''), kids: [], find: o.name };
+            }) };
+        }) : [{ key: 'ti:' + k + '>none', type: 'empty', title: 'Chưa có nguồn', kids: [] }] };
+      });
+      /* vật phẩm từ thương mại đi vào công thức */
+      var flow = {}, flowKids = [];
+      T.items.forEach(function(e){ e.outs.forEach(function(o){ var u = usedIn(o.name); if (u.length){ var key = itemKey(o.name); if (!flow[key]){ flow[key] = 1; flowKids.push({ key: 'tf:' + key, type: 'ing', cls: ' k-' + e.kind, title: o.name, sub: '→ ' + u.join(', '), kids: [], find: o.name + ' ' + u.join(' ') }); } } }); });
+      /* tiền ra */
+      var sinks = T.sinks.map(function(k){ var h = (+k.price || 0) * (+k.perH || 0) * (+k.nguoi || 0); return { key: 'ts:' + k.id, type: 'ing', skId: k.id, cls: ' money-out', title: k.ten, sub: +k.price ? '−' + money(h) + '/giờ' : 'chưa có giá', kids: [], find: k.ten }; });
+      var costs = []; T.items.forEach(function(e){ var a = analyze(e); if (a.cost > 0) costs.push({ key: 'tc:' + e.id, type: 'ing', trId: e.id, cls: ' money-out', title: e.ten, sub: '−' + money(a.costH / a.share * (+e.nguoi || 0)) + '/giờ', kids: [], find: e.ten }); });
+      var fees = []; benches().forEach(function(b){ b.items.forEach(function(it){ if (+it.fee > 0){ var r = Math.max(1, it.rate == null ? 100 : +it.rate); fees.push({ key: 'tr:' + it.id, type: 'ing', rcBench: b.id, rcId: it.id, cls: ' money-out', title: it.label, sub: money(it.fee) + '/lần · ' + r + '% → ~' + money(it.fee * 100 / r) + ' mỗi lần thành công', kids: [], find: it.label }); } }); });
+      var boxes = (EVd.gachas || []).filter(function(g){ return g.cur === 'tien' && +g.price > 0; }).map(function(g){ return { key: 'tg:' + g.id, type: 'ing', gaId: g.id, cls: ' money-out', title: g.ten, sub: '−' + money(g.price * (+g.opens || 0)) + '/giờ', kids: [], find: g.ten }; });
+      var none = function(k, t){ return [{ key: k + '>none', type: 'empty', title: t, kids: [] }]; };
+      return { key: 'root', type: 'root', title: 'Dòng tiền Onyx', sub: 'Thu hồi ' + Math.round(E.rec) + '% / mục tiêu ' + T.cfg.recover + '%', kids: [
+        { key: 'g:in', type: 'group', cls: ' money-in', title: 'Tiền vào', sub: '+' + money(E.inH) + '/giờ', fold: 1, kids: inKids },
+        { key: 'g:item', type: 'group', title: 'Vật phẩm → Chế tạo', sub: flowKids.length + ' món đi vào công thức', fold: 1, kids: flowKids.length ? [{ key: 'gi:list', type: 'cat', title: 'Không bán, giữ lại chế', sub: flowKids.length + ' món', fold: 1, kids: flowKids }] : none('gi', 'Chưa món nào vừa kiếm được vừa dùng chế') },
+        { key: 'g:out', type: 'group', cls: ' money-out', title: 'Tiền ra / thu hồi', sub: '−' + money(E.outH) + '/giờ', fold: 1, kids: [
+          { key: 'g:sink', type: 'cat', title: 'Khoản thu hồi', sub: sinks.length + ' khoản', fold: 1, kids: sinks.length ? sinks : none('g:sink', 'Chưa có') },
+          { key: 'g:cost', type: 'cat', title: 'Chi phí mỗi vòng', sub: costs.length + ' nguồn có chi', fold: 1, kids: costs.length ? costs : none('g:cost', 'Chưa nguồn nào có giá chi') },
+          { key: 'g:fee', type: 'cat', title: 'Phí chế tạo', sub: fees.length + ' công thức', fold: 1, kids: fees.length ? fees : none('g:fee', 'Chưa có công thức thu phí') },
+          { key: 'g:box', type: 'cat', title: 'Lootbox tiền game', sub: boxes.length + ' hòm', fold: 1, kids: boxes.length ? boxes : none('g:box', 'Chưa có') }
+        ] }
+      ] };
+    },
+    click: function(n){
+      var T = TR();
+      if (n.trId){ var it = T.items.filter(function(x){ return x.id === n.trId; })[0]; if (it) return openTr(clone(it)); }
+      if (n.skId){ var k = T.sinks.filter(function(x){ return x.id === n.skId; })[0]; if (k) return openSk(k); }
+      if (n.gaId){ var g = EV().gachas.filter(function(x){ return x.id === n.gaId; })[0]; if (g) return openGa(clone(g)); }
+      if (n.rcId){ var b = findBench(n.rcBench), r = b && b.items.filter(function(x){ return x.id === n.rcId; })[0]; if (r){ curBench = b.id; renderBenches(); return openRecipe(r); } }
+    }
+  });
   $('#trSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; trKind = b.getAttribute('data-k'); renderTrade(); });
-  ['cfBase', 'cfMul', 'cfRec'].forEach(function(id, i){
+  ['cfBase', 'cfMul', 'cfRec', 'cfBill'].forEach(function(id, i){
     $('#' + id).addEventListener('change', function(){
       var v = +this.value; if (!(v >= 0)) return;
-      var key = ['base', 'mul', 'recover'][i], lbl = ['mức chuẩn nghề sạch', 'hệ số nghề bẩn', 'thu hồi mục tiêu'][i];
+      var key = ['base', 'mul', 'recover', 'bill'][i], lbl = ['mức chuẩn nghề sạch', 'hệ số nghề bẩn', 'thu hồi mục tiêu', 'thuế hoá đơn doanh nghiệp (%)'][i];
       mutate('trade', function(){ TR().cfg[key] = v; }, 'đổi ' + lbl + ' thành ' + v.toLocaleString('vi-VN'));
     });
   });
@@ -1104,12 +1314,13 @@
     $('button', d).addEventListener('click', function(){ d.remove(); liveAn(); });
     $$('input', d).forEach(function(i){ i.addEventListener('input', liveAn); });
     $('#' + boxId).appendChild(d);
+    hookWhere(d, function(){ var t = trForm.ten.value.trim(); return boxId === 'trOuts' ? 'Thương mại: ' + t : 'Chi phí của: ' + t; });
   }
   $$('[data-addrow]').forEach(function(b){ b.addEventListener('click', function(){ trRow(b.getAttribute('data-addrow')); }); });
   function readRows(boxId){ return $$('#' + boxId + ' .sp-ing').map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), price: +i[1].value || 0, qty: +i[2].value || 0 }; }).filter(function(x){ return x.name; }); }
   function readTr(){
     return { ten: trForm.ten.value.trim(), kind: trForm.kind.value, src: trForm.src.value, sec: +trForm.sec.value || 1, over: +trForm.over.value || 0, cd: +trForm.cd.value || 0,
-      share: Math.max(1, +trForm.share.value || 1), nguoi: +trForm.nguoi.value || 0, note: trForm.note.value.trim(), outs: readRows('trOuts'), costs: readRows('trCosts') };
+      share: Math.max(1, +trForm.share.value || 1), nguoi: +trForm.nguoi.value || 0, heso: +trForm.heso.value || 1, note: trForm.note.value.trim(), outs: readRows('trOuts'), costs: readRows('trCosts') };
   }
   function liveAn(){
     var a = analyze(readTr());
@@ -1118,12 +1329,12 @@
       + (a.why.length ? '<h5>Vì sao</h5><ul>' + a.why.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' : '')
       + '<h5>Đề xuất</h5><ul>' + a.fix.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
   }
-  ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi'].forEach(function(n){ trForm[n].addEventListener('input', liveAn); });
+  ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi', 'heso'].forEach(function(n){ trForm[n].addEventListener('input', liveAn); });
   function openTr(e){
     trId = e ? e.id : null;
     $('#trTitle').textContent = e ? 'Sửa nguồn tiền' : 'Nguồn tiền mới';
     e = e || { ten: '', kind: trKind === 'sink' ? 'sach' : trKind, src: trKind === 'dn' ? 'nguoi-choi' : 'he-thong', sec: 60, over: 10, cd: 0, share: 1, nguoi: 5, note: '', outs: [{ name: '', price: 0, qty: 1 }], costs: [] };
-    ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi', 'note'].forEach(function(n){ trForm[n].value = e[n] == null ? '' : e[n]; });
+    ['ten', 'kind', 'src', 'sec', 'over', 'cd', 'share', 'nguoi', 'heso', 'note'].forEach(function(n){ trForm[n].value = e[n] == null ? (n === 'heso' ? 1 : '') : e[n]; });
     $('#trOuts').innerHTML = ''; $('#trCosts').innerHTML = '';
     e.outs.forEach(function(r){ trRow('trOuts', r); }); e.costs.forEach(function(r){ trRow('trCosts', r); });
     $('#trDel').hidden = !trId; liveAn(); openModal(trModal);
@@ -1257,6 +1468,7 @@
     $('button', d).addEventListener('click', function(){ d.remove(); gaLive(); });
     $$('input', d).forEach(function(i){ i.addEventListener('input', gaLive); });
     $('#gaPrizes').appendChild(d);
+    hookWhere(d, function(){ return 'Lootbox: ' + gaForm.ten.value.trim(); });
   }
   $('#gaAddPrize').addEventListener('click', function(){ gaRow(); });
   function readGa(){
@@ -1328,6 +1540,7 @@
     $('button', d).addEventListener('click', function(){ d.remove(); atLive(); });
     $$('input', d).forEach(function(i){ i.addEventListener('input', atLive); });
     $('#atRw').appendChild(d);
+    hookWhere(d, function(){ return 'Sự kiện: ' + atForm.ten.value.trim(); });
   }
   $('#atAddRw').addEventListener('click', function(){ atRow(); });
   function readAt(){
@@ -1484,28 +1697,76 @@
   function renderAll(){
     syncNames(); renderHist(); drawOnline();
     renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTrade(); renderEvents(); renderTeam(); renderLog();
-    $('#stMission').textContent = ms().items.length;
-    $('#stDoing').textContent = DB.tasks.filter(function(t){ return t.s === 'doing'; }).length;
-    $('#stTodo').textContent = DB.tasks.filter(function(t){ return t.s === 'todo'; }).length;
-    $('#stRecipe').textContent = benches().reduce(function(n, b){ return n + b.items.length; }, 0);
   }
   /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
   function applySeed(){
-    var S = window.ONYX_SEED; if (!S || !S.version) return Promise.resolve();
-    if ((DB.meta.seeds || []).indexOf(S.version) > -1) return Promise.resolve();
-    var claimed = false;
+    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
+    if (!list.length) return Promise.resolve();
     busy = true;
+    var chain = Promise.resolve();
+    list.forEach(function(S){ chain = chain.then(function(){ return applyOne(S); }); });
+    return chain.then(function(){ busy = false; renderAll(); });
+  }
+  var fpRows = function(a){ return JSON.stringify((a || []).map(function(o){ return [String(o.name), +o.price || 0, +o.qty || 0]; })); };
+  var fpIngs = function(a){ return JSON.stringify((a || []).map(function(o){ return [String(o.name), +o.qty || 0]; })); };
+  var fpTr = function(e){ return JSON.stringify([+e.sec || 0, +e.over || 0, +e.cd || 0, +e.share || 0, +e.heso || 1]) + fpRows(e.outs) + fpRows(e.costs); };
+  var fpSk = function(k){ return JSON.stringify([String(k.ten), +k.price || 0, +k.perH || 0, +k.nguoi || 0]); };
+  function applyOne(S){
+    var claimed = false, now = Date.now();
     return save('meta', function(m){ m.seeds = m.seeds || []; if (m.seeds.indexOf(S.version) < 0){ m.seeds.push(S.version); claimed = true; } }).then(function(ok){
       if (!ok || !claimed) return;
-      var now = Date.now();
+      var stamp = function(x){ x = clone(x); x.by = ME; x.at = now; return x; };
       return save('crafting', function(c){
-        mats(); var have = {}; c.mats.forEach(function(m){ have[m.code] = 1; });
-        (S.mats || []).forEach(function(m){ if (!have[m.code]){ var x = clone(m); x.by = ME; x.at = now; c.mats.push(x); } });
-      }).then(function(){ return save('tasks', function(a){ var ids = a.map(function(x){ return x.id; }); (S.tasks || []).forEach(function(t){ if (ids.indexOf(t.id) < 0){ var x = clone(t); x.at = now; x.by = ME; a.push(x); } }); }); })
-        .then(function(){ return save('notes', function(a){ var ids = a.map(function(x){ return x.id; }); (S.notes || []).forEach(function(nt){ if (ids.indexOf(nt.id) < 0){ var x = clone(nt); x.at = now; x.by = ME; a.unshift(x); } }); }); })
-        .then(function(){ return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu 5 nghề sạch + nghề bẩn (' + (S.mats || []).length + ' nguyên liệu, ' + (S.tasks || []).length + ' việc)', at: now }); a.length = Math.min(a.length, LOG_MAX); }); })
-        .then(function(){ say('Đã nạp dữ liệu nghề lên dashboard'); });
-    }).then(function(){ busy = false; renderAll(); });
+        mats(); cats();
+        (S.cats || []).forEach(function(x){ if (!c.cats.some(function(y){ return y.id === x.id; })) c.cats.push(clone(x)); });
+        (S.srcs || []).forEach(function(x){ srcs(); if (!c.srcs.some(function(y){ return y.id === x.id; })) c.srcs.push(clone(x)); });
+        var have = {}; c.mats.forEach(function(m){ have[m.code] = 1; });
+        (S.mats || []).forEach(function(m){ if (!have[m.code]) c.mats.push(stamp(m)); });
+        c.benches = c.benches || [];
+        (S.benches || []).forEach(function(bn){ if (!c.benches.some(function(x){ return x.id === bn.id; })) c.benches.push({ id: bn.id, ten: bn.ten, cat: bn.cat, items: [] }); });
+        (S.recipes || []).forEach(function(r){
+          var bn = c.benches.filter(function(x){ return x.id === r.bench; })[0]; if (!bn) return;
+          if (!bn.items.some(function(x){ return x.id === r.item.id; })) bn.items.push(stamp(r.item));
+        });
+      }).then(function(){ if (!S.recipeSet) return;
+        /* chỉ thay nguyên liệu của công thức chưa ai sửa (còn y như bản nạp trước) */
+        return save('crafting', function(){ benches().forEach(function(b){ b.items.forEach(function(it){ var x = S.recipeSet[it.id]; if (x && fpIngs(it.ingredients) === fpIngs(x.old)) it.ingredients = clone(x.ings); }); }); });
+      }).then(function(){ if (!S.gachas || !S.gachas.length) return;
+        return save('events', function(){ var E = EV(); S.gachas.forEach(function(g){ if (!E.gachas.some(function(x){ return x.id === g.id; })) E.gachas.push(stamp(g)); }); });
+      }).then(function(){ if (!S.tradeSet && !S.sinkSet && !S.kg) return;
+        return save('trade', function(){
+          var T = TR();
+          Object.keys(S.tradeSet || {}).forEach(function(id){ var x = S.tradeSet[id]; T.items.forEach(function(e, i){ if (e.id === id && fpTr(e) === fpTr(x.old)){ var n = clone(x.new); n.by = e.by; n.at = e.at; T.items[i] = n; } }); });
+          (S.sinkSet || []).forEach(function(x){
+            var i = -1; T.sinks.forEach(function(k, j){ if (k.id === x.new.id) i = j; });
+            if (i < 0) T.sinks.push(stamp(x.new));
+            else if (x.old && fpSk(T.sinks[i]) === fpSk(x.old)) T.sinks[i] = Object.assign(clone(x.new), { by: T.sinks[i].by, at: T.sinks[i].at });
+          });
+          if (S.kg && !T.kg) T.kg = clone(S.kg);
+        });
+      }).then(function(){ if (!S.trade && !S.tradeReplace) return;
+        return save('trade', function(){
+          var T = TR(), ids = T.items.map(function(x){ return x.id; });
+          (S.trade || []).forEach(function(e){ if (ids.indexOf(e.id) < 0) T.items.push(stamp(e)); });
+          Object.keys(S.tradeReplace || {}).forEach(function(id){
+            T.items.forEach(function(e){
+              /* chỉ thay dòng thu đang để trống (chưa ai nhập giá) */
+              if (e.id === id && e.outs.every(function(o){ return !(+o.price > 0); })) e.outs = clone(S.tradeReplace[id]);
+            });
+          });
+        }); })
+        .then(function(){ if (S.tasks && S.tasks.length) return save('tasks', function(a){ var ids = a.map(function(x){ return x.id; }); S.tasks.forEach(function(t){ if (ids.indexOf(t.id) < 0) a.push(stamp(t)); }); }); })
+        .then(function(){ if (S.notes && S.notes.length) return save('notes', function(a){ var ids = a.map(function(x){ return x.id; }); S.notes.forEach(function(nt){ if (ids.indexOf(nt.id) < 0) a.unshift(stamp(nt)); }); }); })
+        .then(function(){
+          var parts = [];
+          if ((S.mats || []).length) parts.push(S.mats.length + ' nguyên liệu');
+          if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức');
+          if ((S.trade || []).length) parts.push(S.trade.length + ' nguồn tiền'); if (S.tradeSet) parts.push('cân bằng ' + Object.keys(S.tradeSet).length + ' nguồn tiền, ' + (S.sinkSet || []).length + ' khoản thu hồi, cân nặng + cốp xe, ' + Object.keys(S.recipeSet || {}).length + ' công thức dùng nguyên liệu thô'); if ((S.gachas || []).length) parts.push(S.gachas.length + ' lootbox');
+          if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc');
+          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
+        })
+        .then(function(){ say('Đã nạp dữ liệu mới lên dashboard'); });
+    });
   }
   loadAll().then(function(){ renderAll(); if (ME) applySeed(); else whoWait = true; });
 })();
