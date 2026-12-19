@@ -1699,7 +1699,10 @@
   function dumpAll(){
     var L = [], P = function(){ L.push.apply(L, arguments); };
     var md = function(x){ return String(x == null ? '' : x).replace(/\|/g, '/').replace(/\n+/g, ' ').trim(); };
-    var nm = function(code){ var m = matByCode(baseName(code)), pb = producedBy(baseName(code)); return m ? m.label + ' `' + m.code + '`' : (pb.length ? '`' + code + '` (chế ở ' + pb.map(function(b){ return b.ten; }).join(', ') + ')' : '`' + code + '`'); };
+    var nm = function(code){ var c = baseName(code), m = matByCode(c), pb = producedBy(c), lv = /\+\d+\s*$/.test(code) ? ' ' + code.match(/\+\d+\s*$/)[0].trim() : '';
+      if (m) return m.label + ' `' + m.code + '`';
+      if (pb.length){ var lb = ''; pb[0].items.some(function(it){ if (it.name === c){ lb = it.label.replace(/\s*\(.*\)\s*$/, ''); return true; } }); return (lb || c) + lv + ' `' + c + '` (chế ở ' + pb.map(function(b){ return b.ten; }).join(', ') + ')'; }
+      return '`' + code + '`'; };
     var now = new Date();
     P('# Onyx Community — tổng hợp Staff Panel', '', 'Xuất lúc ' + now.toLocaleString('vi-VN') + ' bởi ' + (ME || '?') + '. File này gom toàn bộ dữ liệu team soạn trên dashboard: chế tạo, nguyên liệu, nhiệm vụ, thương mại (tiền / giờ, thu hồi), cân nặng + cốp xe, sự kiện, lootbox, donate, việc cần làm. Phần cuối là JSON gốc đầy đủ.', '',
       '## Mục lục', '1. Chế tạo', '2. Nguyên liệu', '3. Nhiệm vụ', '4. Thương mại', '5. Cân nặng & cốp xe', '6. Sự kiện & lootbox', '7. Donate', '8. Việc & ghi chú', '9. Đội ngũ', '10. JSON gốc', '');
@@ -1795,7 +1798,7 @@
   }
   /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
   function applySeed(){
-    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
+    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5, window.ONYX_SEED6].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
     if (!list.length) return Promise.resolve();
     busy = true;
     var chain = Promise.resolve();
@@ -1870,7 +1873,7 @@
           if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức'); if (S.benchRebuild) parts.push(S.benchRebuild.recipes.length + ' công thức mới');
           if ((S.trade || []).length) parts.push(S.trade.length + ' nguồn tiền'); if (S.tradeSet) parts.push('cân bằng ' + Object.keys(S.tradeSet).length + ' nguồn tiền, ' + (S.sinkSet || []).length + ' khoản thu hồi, cân nặng + cốp xe, ' + Object.keys(S.recipeSet || {}).length + ' công thức dùng nguyên liệu thô'); if ((S.gachas || []).length) parts.push(S.gachas.length + ' lootbox');
           if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc');
-          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
+          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('logic') > -1 ? 'sửa công thức cho có lý (sơ chế rồi mới ghép)' : S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
         })
         .then(function(){ say('Đã nạp dữ liệu mới lên dashboard'); });
     });
