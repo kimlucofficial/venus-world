@@ -388,7 +388,16 @@
     ((DB.trade && DB.trade.items) || []).forEach(function(e){ if (!k && (e.kind === 'sach' || e.kind === 'ban') && e.outs.some(function(o){ return fold(o.name).trim() === f; })) k = ' k-' + e.kind; });
     return k;
   }
+  /* tên chung (không phải 1 món cụ thể) — tự hiểu nguồn, không báo "chưa ghi nguồn" */
+  var GENERIC = [
+    [/^vũ khí \+?\d/i, 'Vũ khí đang có — cấp hiện tại trước khi cường hoá'],
+    [/^đá đúng tier/i, 'Đá trắng / lam / tím / đỏ — chế ở bàn Tier C / B / A / S'],
+    [/^vũ khí bất kỳ|^vũ khí b \/ a \/ s/i, 'Vũ khí người chơi đang có'],
+    [/^(rương .+) tier c$/i, 'Chế ở Bàn chế gacha (ra tier C)'],
+    [/cùng tier/i, 'Mảnh / bộ phận người chơi đang có']
+  ];
   function srcOf(code){
+    for (var gi = 0; gi < GENERIC.length; gi++) if (GENERIC[gi][0].test(String(code || '').trim())) return { label: '', text: GENERIC[gi][1], miss: false };
     code = baseName(code); var m = matByCode(code), pb = producedBy(code);
     if (m){ var c = findSrc(m.cat); return { label: m.label, text: (c ? c.ten + ' · ' : '') + m.src, miss: false }; }
     if (pb.length) return { label: '', text: 'Chế tạo ở ' + pb.map(function(b){ return b.ten; }).join(', '), miss: false };
