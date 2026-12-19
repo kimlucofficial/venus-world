@@ -125,6 +125,20 @@
       <button type="button" data-view="map" aria-selected="true">Sơ đồ</button>
       <button type="button" data-view="rc" aria-selected="false">Công thức <i id="cntRc"></i></button>
       <button type="button" data-view="mat" aria-selected="false">Nguyên liệu <i id="cntMat"></i></button>
+      <button type="button" data-view="src" aria-selected="false">Nguồn</button>
+    </div>
+
+    <div id="viewSrc" hidden>
+      <div class="mm-bar" id="mmBarS">
+        <input class="sp-in" id="mmSearchS" placeholder="Tìm nguyên liệu, nghề, nơi lấy…">
+        <button class="sp-btn" type="button" data-mm="open">Mở hết</button>
+        <button class="sp-btn" type="button" data-mm="close">Thu gọn</button>
+        <button class="sp-btn" type="button" data-mm="fit">Vừa màn hình</button>
+        <button class="sp-btn" type="button" data-mm="out" aria-label="Thu nhỏ">−</button>
+        <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
+      </div>
+      <div class="mm" id="mmS"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
+      <p class="mm-tip">Nghề sạch / Nghề bẩn → từng nghề → món nó ra. Ô viền đứt nét là món đang dùng mã tạm. Bấm vào món để sửa.</p>
     </div>
 
     <div id="viewMap">
@@ -202,7 +216,7 @@
     <div class="sp-body">
       <div class="sp-row">
         <div><label class="sp-lbl" for="rcLabel">Tên hiển thị</label><input class="sp-in" id="rcLabel" name="label" placeholder="Lockpick" required></div>
-        <div><label class="sp-lbl" for="rcName">Mã item</label><input class="sp-in" id="rcName" name="item" placeholder="lockpick" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" required></div>
+        <div><label class="sp-lbl" for="rcName">Mã item</label><input class="sp-in" id="rcName" name="item" placeholder="lockpick (không bắt buộc)"></div>
       </div>
       <div class="sp-row">
         <div><label class="sp-lbl" for="rcCount">Số lượng nhận</label><input class="sp-in" id="rcCount" name="count" type="number" min="1" step="1" value="1" required></div>
@@ -227,9 +241,11 @@
     <div class="sp-body">
       <div class="sp-row">
         <div><label class="sp-lbl" for="mtLabel">Tên hiển thị</label><input class="sp-in" id="mtLabel" name="label" placeholder="Sắt Vụn" required></div>
-        <div><label class="sp-lbl" for="mtCode">Mã item</label><input class="sp-in" id="mtCode" name="code" placeholder="satvun" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" required></div>
+        <div><label class="sp-lbl" for="mtCode">Mã item</label><input class="sp-in" id="mtCode" name="code" placeholder="satvun (không bắt buộc)"></div>
       </div>
       <label class="sp-lbl" for="mtCat">Nguồn thuộc</label><select class="sp-sel" id="mtCat" name="cat"></select>
+      <label class="sp-lbl" for="mtJob">Nghề</label><input class="sp-in" id="mtJob" name="job" list="jobList" placeholder="Câu cá, Đào đá, Giao hàng bẩn…">
+      <datalist id="jobList"></datalist>
       <label class="sp-lbl" for="mtSrc">Lấy từ đâu</label><input class="sp-in" id="mtSrc" name="src" placeholder="Lục thùng rác, nghề gỗ, mua ở tạp hoá…" required>
       <label class="sp-lbl" for="mtNote">Ghi chú</label><textarea class="sp-ta" id="mtNote" name="note" placeholder="Tỉ lệ rơi, cooldown, giá bán…"></textarea>
     </div>
@@ -289,6 +305,7 @@
 <script src="/assets/js/config.js"></script>
 <script src="/assets/js/core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/data-staff-seed.js"></script>
 <script src="/assets/js/staff.js"></script>
 </body>
 </html>

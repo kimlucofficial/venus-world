@@ -43,6 +43,7 @@
       ],
       items: []
     },
+    meta: { seeds: [] },
     team: (CFG.staff || []).map(function(n, i){ return { id: 't' + (i + 1), name: n, role: 'Staff', dc: '', note: '' }; }),
     log: []
   };
@@ -72,6 +73,17 @@
     return fetch(API + '?on_conflict=key', { method: 'POST', headers: h, body: JSON.stringify({ key: key, data: data, updated_at: new Date().toISOString() }) })
       .then(function(r){ if (!r.ok) throw r; });
   }
+  /* đọc lý do lỗi từ Supabase để hiện cho người dùng */
+  function explain(r){
+    if (!r || typeof r.json !== 'function') return Promise.resolve('không kết nối được Supabase');
+    return r.json().then(function(j){
+      var m = (j && (j.message || j.msg || j.error)) || '';
+      console.warn('[Onyx Staff] Supabase', r.status, j);
+      if (r.status === 401 || /permission denied|row-level security/i.test(m)) return 'chưa cấp quyền cho bảng onyx_staff (mã ' + r.status + ')';
+      if (r.status === 404 || /does not exist|schema cache/i.test(m)) return 'không tìm thấy bảng onyx_staff (mã ' + r.status + ')';
+      return 'mã ' + r.status + (m ? ' — ' + m : '');
+    }, function(){ return 'mã ' + r.status; });
+  }
   function lGet(key){ try { var v = localStorage.getItem('onyx-staff-data:' + key); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
   function lPut(key, data){ try { localStorage.setItem('onyx-staff-data:' + key, JSON.stringify(data)); } catch(e){ say('Không lưu được dữ liệu'); } }
 
@@ -88,9 +100,10 @@
       KEYS.forEach(function(k){ DB[k] = clone(DEFAULTS[k]); });
       rows.forEach(function(r){ if (KEYS.indexOf(r.key) > -1 && r.data != null) DB[r.key] = r.data; });
       syncMsg('dùng chung cả team');
-    }, function(){
+    }, function(r){
       KEYS.forEach(function(k){ DB[k] = DB[k] || clone(DEFAULTS[k]); });
       syncMsg('lỗi kết nối', true);
+      explain(r).then(function(m){ say('Không tải được dữ liệu: ' + m); });
     });
   }
 
@@ -102,7 +115,10 @@
       if (rows[0] && rows[0].data != null) DB[key] = rows[0].data;
       fn(DB[key]);
       return rPut(key, DB[key]);
-    }).then(function(){ syncMsg(live ? 'trực tiếp cả team' : 'dùng chung cả team'); return true; }, function(){ syncMsg('lỗi lưu, thử lại', true); say('Lưu thất bại, kiểm tra kết nối'); return false; });
+    }).then(function(){ syncMsg(live ? 'trực tiếp cả team' : 'dùng chung cả team'); return true; }, function(r){
+      syncMsg('lỗi lưu, thử lại', true);
+      return explain(r).then(function(m){ say('Lưu thất bại: ' + m); return false; });
+    });
   }
   /* logText: ghi vào "Hoạt động gần đây" kèm tên người đang đăng nhập */
   function mutate(key, fn, logText){
@@ -138,6 +154,7 @@
     }, live ? 60000 : 20000);
   }
 
+  var whoWait = false;
   var meEl = $('#me'), whoModal = $('#whoModal'), whoList2 = $('#whoList2');
   whoList2.innerHTML = NAMES.map(function(n){ return '<button type="button" data-who="' + esc(n) + '">' + esc(n) + '</button>'; }).join('');
   function setMe(n){
@@ -148,6 +165,7 @@
   whoList2.addEventListener('click', function(e){
     var b = e.target.closest('[data-who]'); if (!b) return;
     setMe(b.getAttribute('data-who')); whoModal.hidden = true;
+    if (whoWait && DB.meta){ whoWait = false; applySeed(); }
   });
   $('#changeMe').addEventListener('click', function(){ whoModal.hidden = false; });
   setMe(ME);
@@ -158,7 +176,7 @@
   function showTab(name){
     tabs.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-tab') === name); });
     $$('.sp-pane').forEach(function(p){ p.hidden = p.id !== 'tab-' + name; });
-    if (name === 'craft' && DB.crafting) renderMap();
+    if (name === 'craft' && DB.crafting){ renderMap(); srcMap.render(); }
     if (name === 'mission' && DB.missions) missionMap.render();
     try { sessionStorage.setItem('onyx-staff-tab', name); } catch(e){}
   }
@@ -295,7 +313,11 @@
     list.forEach(function(m){ if (ids.indexOf(m.cat) < 0) m.cat = c0; });
     return list;
   }
-  function matByCode(code){ return mats().filter(function(m){ return m.code === code; })[0]; }
+  function matByCode(code){
+    if (!code) return null;
+    var f = fold(code).trim();
+    return mats().filter(function(m){ return m.code === code; })[0] || mats().filter(function(m){ return fold(m.label).trim() === f || (m.code && fold(m.code) === f); })[0];
+  }
   /* bàn nào chế ra món này (nguyên liệu trung gian) */
   function producedBy(code){
     var out = []; benches().forEach(function(b){ if (b.items.some(function(it){ return it.name === code; })) out.push(b); });
@@ -311,7 +333,7 @@
     var m = matByCode(code), pb = producedBy(code);
     if (m){ var c = findSrc(m.cat); return { label: m.label, text: (c ? c.ten + ' · ' : '') + m.src, miss: false }; }
     if (pb.length) return { label: '', text: 'Chế tạo ở ' + pb.map(function(b){ return b.ten; }).join(', '), miss: false };
-    return { label: '', text: 'Chưa khai báo nguồn', miss: true };
+    return { label: '', text: 'chưa ghi nguồn', miss: true };
   }
 
   function renderBenches(){
@@ -428,7 +450,7 @@
   var rcModal = $('#rcModal'), rcForm = $('#rcForm'), ingBox = $('#rcIngs'), editId = null;
   function ingRow(name, qty){
     var d = doc.createElement('div'); d.className = 'sp-ing';
-    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Mã nguyên liệu (vd: satvun)" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" value="' + esc(name || '') + '">'
+    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Nguyên liệu (tên hoặc mã, gõ gì cũng được)" value="' + esc(name || '') + '">'
       + '<input class="sp-in" type="number" min="0" step="any" placeholder="Số lượng" value="' + esc(qty == null ? 1 : qty) + '">'
       + '<button class="sp-ic del" type="button" aria-label="Bỏ nguyên liệu">×</button><div class="sp-ing-hint"></div>';
     var code = $('input', d), hint = $('.sp-ing-hint', d);
@@ -458,9 +480,9 @@
     e.preventDefault();
     var ings = $$('.sp-ing', ingBox).map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), qty: +i[1].value }; })
       .filter(function(g){ return g.name; });
-    var bad = ings.filter(function(g){ return !/^[A-Za-z0-9_]+$/.test(g.name) || !(g.qty > 0); })[0];
-    if (bad){ say('Nguyên liệu "' + bad.name + '" sai mã hoặc số lượng'); return; }
-    var data = { label: rcForm.label.value.trim(), name: rcForm.item.value.trim(), count: Math.max(1, Math.round(+rcForm.count.value || 1)),
+    var bad = ings.filter(function(g){ return !(g.qty > 0); })[0];
+    if (bad){ say('Số lượng của "' + bad.name + '" phải lớn hơn 0'); return; }
+    var data = { label: rcForm.label.value.trim(), name: rcForm.item.value.trim() || rcForm.label.value.trim(), count: Math.max(1, Math.round(+rcForm.count.value || 1)),
       time: Math.max(0, +rcForm.time.value || 0), note: rcForm.note.value.trim(), ingredients: ings, by: ME, at: Date.now() };
     var bid = curBench, id = editId, bn = findBench(bid);
     mutate('crafting', function(c){
@@ -509,7 +531,7 @@
       out.push('        name = ' + luaStr(b.ten) + ',');
       out.push('        items = {');
       b.items.forEach(function(it){
-        var ing = it.ingredients.map(function(g){ return g.name + ' = ' + g.qty; }).join(', ');
+        var ing = it.ingredients.map(function(g){ var mm = matByCode(g.name), k = mm && mm.code ? mm.code : g.name; return (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : '[' + luaStr(k) + ']') + ' = ' + g.qty; }).join(', ');
         out.push('            { name = ' + luaStr(it.name) + ', ingredients = { ' + ing + ' }, duration = ' + Math.round(it.time * 1000) + ', count = ' + it.count + ' }, -- ' + it.label.replace(/\n/g, ' '));
       });
       out.push('        },');
@@ -542,9 +564,10 @@
   var segBtns = $$('.sp-seg button');
   function showView(v){
     segBtns.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === v); });
-    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map';
+    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map'; $('#viewSrc').hidden = v !== 'src';
     try { sessionStorage.setItem('onyx-staff-view', v); } catch(e){}
     if (v === 'map' && DB.crafting) renderMap();
+    if (v === 'src' && DB.crafting) srcMap.render();
   }
   segBtns.forEach(function(b){ b.addEventListener('click', function(){ showView(b.getAttribute('data-view')); }); });
   try { var v0 = sessionStorage.getItem('onyx-staff-view'); if (v0) showView(v0); } catch(e){}
@@ -575,21 +598,21 @@
     }); }); });
     var mb = $('#matMissing');
     mb.hidden = !miss.length;
-    if (miss.length) mb.innerHTML = '<p><b>' + miss.length + ' nguyên liệu</b> đang dùng trong công thức nhưng chưa có nguồn — bấm để khai báo</p><div>'
+    if (miss.length) mb.innerHTML = '<p><b>' + miss.length + ' món</b> trong công thức chưa ghi nơi lấy. Không bắt buộc — muốn ghi thì bấm vào.</p><div>'
       + miss.map(function(c){ return '<button type="button" data-code="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
 
     var q = fold(matSearch.value.trim());
     var shown = list.filter(function(m){
-      return (matCat === 'all' || m.cat === matCat) && (!q || fold(m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '')).indexOf(q) > -1);
+      return (matCat === 'all' || m.cat === matCat) && (!q || fold(m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.job || '') + ' ' + (m.note || '')).indexOf(q) > -1);
     }).sort(function(a, b){ return a.label.localeCompare(b.label, 'vi'); });
     $('#mats').innerHTML = shown.length ? shown.map(function(m){
       var c = findSrc(m.cat), use = usedIn(m.code);
       return '<div class="sp-mat' + (m.cat === 'ban' ? ' ban' : '') + '" data-id="' + esc(m.id) + '">'
-        + '<div class="cat">' + esc(c ? c.ten : '') + '</div><h4>' + esc(m.label) + ' <code>' + esc(m.code) + '</code></h4>'
+        + '<div class="cat">' + esc(c ? c.ten : '') + (m.job ? ' · ' + esc(m.job) : '') + '</div><h4>' + esc(m.label) + ' <code>' + esc(m.code) + '</code></h4>'
         + '<div class="src"><span>Lấy từ:</span> ' + esc(m.src) + '</div>'
         + (m.note ? '<div class="note">' + esc(m.note) + '</div>' : '')
         + '<div class="use">' + (use.length ? 'Dùng trong <b>' + use.length + ' công thức</b>: ' + esc(use.slice(0, 4).map(function(u){ return u.item.label; }).join(', ')) + (use.length > 4 ? '…' : '') : 'Chưa dùng trong công thức nào')
-        + (m.by ? '<br>' + esc(m.by) + ' sửa lần cuối · ' + fmtDate(m.at) : '') + '</div>'
+        + (m.by && m.at ? '<br>' + esc(m.by) + ' sửa lần cuối · ' + fmtDate(m.at) : '') + '</div>'
         + '<div class="acts"><button class="sp-ic" data-act="edit" title="Sửa" aria-label="Sửa">✎</button>'
         + '<button class="sp-ic del" data-act="del" title="Xoá" aria-label="Xoá">×</button></div></div>';
     }).join('') : '<p class="sp-empty">' + (list.length ? 'Không tìm thấy nguyên liệu' : 'Chưa có nguyên liệu nào — bấm + Nguyên liệu để khai báo món đầu tiên') + '</p>';
@@ -609,7 +632,9 @@
     $('#mtCat').innerHTML = srcs().map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.ten) + '</option>'; }).join('');
     matForm.label.value = m ? m.label : ''; matForm.code.value = m ? m.code : (presetCode || '');
     matForm.cat.value = m ? m.cat : (matCat !== 'all' ? matCat : srcs()[0].id);
-    matForm.src.value = m ? m.src : ''; matForm.note.value = m ? (m.note || '') : '';
+    matForm.src.value = m ? m.src : ''; matForm.note.value = m ? (m.note || '') : ''; matForm.job.value = m ? (m.job || '') : '';
+    var jobs = []; mats().forEach(function(x){ if (x.job && jobs.indexOf(x.job) < 0) jobs.push(x.job); });
+    $('#jobList').innerHTML = jobs.map(function(j){ return '<option value="' + esc(j) + '">'; }).join('');
     openModal(matModal);
     if (presetCode) setTimeout(function(){ matForm.label.focus(); }, 40);
   }
@@ -617,7 +642,7 @@
   $('#matMissing').addEventListener('click', function(e){ var b = e.target.closest('[data-code]'); if (b) openMat(null, b.getAttribute('data-code')); });
   matForm.addEventListener('submit', function(e){
     e.preventDefault();
-    var d = { label: matForm.label.value.trim(), code: matForm.code.value.trim(), cat: matForm.cat.value, src: matForm.src.value.trim(), note: matForm.note.value.trim(), by: ME, at: Date.now() };
+    var d = { label: matForm.label.value.trim(), code: matForm.code.value.trim() || matForm.label.value.trim(), cat: matForm.cat.value, job: matForm.job.value.trim(), src: matForm.src.value.trim(), note: matForm.note.value.trim(), by: ME, at: Date.now() };
     var dup = matByCode(d.code);
     if (dup && dup.id !== matId){ say('Mã "' + d.code + '" đã có: ' + dup.label); return; }
     var id = matId, c = findSrc(d.cat);
@@ -644,7 +669,9 @@
   function MindMap(o){
     var box = $(o.box), stage = $('.mm-stage', box), svg = $('.mm-links', box), nodes = $('.mm-nodes', box), search = $(o.search);
     var view = { x: 30, y: 30, k: 1 }, fitted = false, closed = {}, map = {}, size = [1, 1];
-    try { closed = JSON.parse(sessionStorage.getItem('onyx-mm-' + o.key) || '{}') || {}; } catch(e){}
+    var savedClosed = null; try { savedClosed = sessionStorage.getItem('onyx-mm-' + o.key); } catch(e){}
+    try { closed = JSON.parse(savedClosed || '{}') || {}; } catch(e){}
+    var needStart = !!o.startClosed && !savedClosed;
     var save = function(){ try { sessionStorage.setItem('onyx-mm-' + o.key, JSON.stringify(closed)); } catch(e){} };
     var W = function(d){ return MM_W[Math.min(d, MM_W.length - 1)]; };
     var X = function(d){ var x = 0; for (var i = 0; i < d; i++) x += W(i) + MM_GAP; return x; };
@@ -661,6 +688,7 @@
     }
     function render(){
       if (!o.visible()) return;
+      if (needStart){ needStart = false; o.collapse(closed); save(); }
       var tree = o.build(), placed = [], links = [], row = 0;
       (function lay(n, d){
         var open = !closed[n.key], kids = open ? n.kids : [];
@@ -786,6 +814,29 @@
   });
   function renderMap(){ craftMap.render(); }
 
+  /* ---------- sơ đồ nguồn nguyên liệu: Nghề sạch / bẩn → nghề → món ---------- */
+  var srcMap = MindMap({
+    box: '#mmS', bar: '#mmBarS', search: '#mmSearchS', key: 'src', startClosed: true,
+    visible: function(){ return DB.crafting && !$('#viewSrc').hidden && !$('#tab-craft').hidden; },
+    collapse: function(c){ srcs().forEach(function(x){ mats().forEach(function(m){ if (m.cat === x.id) c['j:' + x.id + ':' + (m.job || '')] = 1; }); }); },
+    build: function(){
+      var list = mats();
+      return { key: 'root', type: 'root', title: 'Nguồn', sub: list.length + ' nguyên liệu', kids: srcs().map(function(x){
+        var mine = list.filter(function(m){ return m.cat === x.id; }), jobs = [];
+        mine.forEach(function(m){ var j = m.job || 'Chưa ghi nghề'; if (jobs.indexOf(j) < 0) jobs.push(j); });
+        return { key: 's:' + x.id, type: 'cat', title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1,
+          kids: jobs.length ? jobs.map(function(j){
+            var ms = mine.filter(function(m){ return (m.job || 'Chưa ghi nghề') === j; });
+            return { key: 'j:' + x.id + ':' + j, type: 'bench', title: j, sub: ms.length + ' món', fold: 1, kids: ms.map(function(m){
+              var tmp = /Mã tạm/.test(m.note || '');
+              return { key: 'm:' + m.id, type: 'ing', id: m.id, cls: tmp ? ' miss' : '', title: m.label, sub: m.src, q: m.code, kids: [], find: m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '') };
+            }) };
+          }) : [{ key: 's:' + x.id + '>none', type: 'empty', title: 'Chưa có nguyên liệu', kids: [] }] };
+      }) };
+    },
+    click: function(n){ if (n.type === 'ing'){ var m = mats().filter(function(x){ return x.id === n.id; })[0]; if (m) openMat(m); } }
+  });
+
   /* ================= NHIỆM VỤ ================= */
   var LAP = ['Một lần', 'Hằng ngày', 'Hằng tuần', 'Không giới hạn'];
   var TT = { idea: 'Ý tưởng', doing: 'Đang làm', done: 'Đã có trong game' };
@@ -845,7 +896,7 @@
   var msModal = $('#msModal'), msForm = $('#msForm'), msRw = $('#msRw'), msId = null;
   function rwRow(name, qty){
     var d = doc.createElement('div'); d.className = 'sp-ing';
-    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Mã item thưởng (vd: lockpick)" pattern="[A-Za-z0-9_]+" title="Chỉ chữ không dấu, số và dấu _" value="' + esc(name || '') + '">'
+    d.innerHTML = '<input class="sp-in" list="matList" placeholder="Phần thưởng (tên hoặc mã)" value="' + esc(name || '') + '">'
       + '<input class="sp-in" type="number" min="1" step="1" placeholder="Số lượng" value="' + esc(qty == null ? 1 : qty) + '">'
       + '<button class="sp-ic del" type="button" aria-label="Bỏ phần thưởng">×</button>';
     $('button', d).addEventListener('click', function(){ d.remove(); });
@@ -869,8 +920,6 @@
   msForm.addEventListener('submit', function(e){
     e.preventDefault();
     var rw = $$('.sp-ing', msRw).map(function(r){ var i = $$('input', r); return { name: i[0].value.trim(), qty: Math.max(1, Math.round(+i[1].value || 1)) }; }).filter(function(r){ return r.name; });
-    var bad = rw.filter(function(r){ return !/^[A-Za-z0-9_]+$/.test(r.name); })[0];
-    if (bad){ say('Mã item "' + bad.name + '" không hợp lệ'); return; }
     var d = { ten: msForm.ten.value.trim(), group: msForm.group.value, req: msForm.req.value.trim(), lap: msForm.lap.value, st: msForm.st.value,
       money: msForm.money.value.trim(), note: msForm.note.value.trim(), rewards: rw, by: ME, at: Date.now() };
     if (!d.ten) return;
@@ -937,11 +986,29 @@
 
   /* ================= VẼ LẠI ================= */
   function renderAll(){
-    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTeam(); renderLog();
+    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); srcMap.render(); missionMap.render(); renderTeam(); renderLog();
     $('#stMission').textContent = ms().items.length;
     $('#stDoing').textContent = DB.tasks.filter(function(t){ return t.s === 'doing'; }).length;
     $('#stTodo').textContent = DB.tasks.filter(function(t){ return t.s === 'todo'; }).length;
     $('#stRecipe').textContent = benches().reduce(function(n, b){ return n + b.items.length; }, 0);
   }
-  loadAll().then(renderAll);
+  /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
+  function applySeed(){
+    var S = window.ONYX_SEED; if (!S || !S.version) return Promise.resolve();
+    if ((DB.meta.seeds || []).indexOf(S.version) > -1) return Promise.resolve();
+    var claimed = false;
+    busy = true;
+    return save('meta', function(m){ m.seeds = m.seeds || []; if (m.seeds.indexOf(S.version) < 0){ m.seeds.push(S.version); claimed = true; } }).then(function(ok){
+      if (!ok || !claimed) return;
+      var now = Date.now();
+      return save('crafting', function(c){
+        mats(); var have = {}; c.mats.forEach(function(m){ have[m.code] = 1; });
+        (S.mats || []).forEach(function(m){ if (!have[m.code]){ var x = clone(m); x.by = ME; x.at = now; c.mats.push(x); } });
+      }).then(function(){ return save('tasks', function(a){ var ids = a.map(function(x){ return x.id; }); (S.tasks || []).forEach(function(t){ if (ids.indexOf(t.id) < 0){ var x = clone(t); x.at = now; x.by = ME; a.push(x); } }); }); })
+        .then(function(){ return save('notes', function(a){ var ids = a.map(function(x){ return x.id; }); (S.notes || []).forEach(function(nt){ if (ids.indexOf(nt.id) < 0){ var x = clone(nt); x.at = now; x.by = ME; a.unshift(x); } }); }); })
+        .then(function(){ return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu 5 nghề sạch + nghề bẩn (' + (S.mats || []).length + ' nguyên liệu, ' + (S.tasks || []).length + ' việc)', at: now }); a.length = Math.min(a.length, LOG_MAX); }); })
+        .then(function(){ say('Đã nạp dữ liệu nghề lên dashboard'); });
+    }).then(function(){ busy = false; renderAll(); });
+  }
+  loadAll().then(function(){ renderAll(); if (ME) applySeed(); else whoWait = true; });
 })();
