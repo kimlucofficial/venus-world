@@ -176,7 +176,7 @@
   function showTab(name){
     tabs.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-tab') === name); });
     $$('.sp-pane').forEach(function(p){ p.hidden = p.id !== 'tab-' + name; });
-    if (name === 'craft' && DB.crafting){ renderMap(); srcMap.render(); }
+    if (name === 'craft' && DB.crafting) renderMap();
     if (name === 'mission' && DB.missions) missionMap.render();
     try { sessionStorage.setItem('onyx-staff-tab', name); } catch(e){}
   }
@@ -564,13 +564,11 @@
   var segBtns = $$('.sp-seg button');
   function showView(v){
     segBtns.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === v); });
-    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map'; $('#viewSrc').hidden = v !== 'src';
+    $('#viewRc').hidden = v !== 'rc'; $('#viewMat').hidden = v !== 'mat'; $('#viewMap').hidden = v !== 'map';
     try { sessionStorage.setItem('onyx-staff-view', v); } catch(e){}
     if (v === 'map' && DB.crafting) renderMap();
-    if (v === 'src' && DB.crafting) srcMap.render();
   }
   segBtns.forEach(function(b){ b.addEventListener('click', function(){ showView(b.getAttribute('data-view')); }); });
-  try { var v0 = sessionStorage.getItem('onyx-staff-view'); if (v0) showView(v0); } catch(e){}
 
   /* ================= NGUYÊN LIỆU ================= */
   var matCat = 'all', matSearch = $('#matSearch');
@@ -664,7 +662,7 @@
 
   /* ================= SƠ ĐỒ (MINDMAP) — dùng chung ================= */
   /* opts: { box, bar, search, key, build(), click(node, action), visible() } */
-  var MM_W = [170, 210, 240, 240, 240], MM_GAP = 64, MM_ROW = 62, MM_H = 50;
+  var MM_NW = 210, MM_HG = 26, MM_VG = 46, MM_H = 50, MM_LH = 42, MM_LG = 6, MM_IN = 20;
   var ADD_TITLE = { addc: 'Thêm nhóm', addb: 'Thêm bàn chế tạo', addr: 'Thêm công thức', addg: 'Thêm nhóm nhiệm vụ', addm: 'Thêm nhiệm vụ' };
   function MindMap(o){
     var box = $(o.box), stage = $('.mm-stage', box), svg = $('.mm-links', box), nodes = $('.mm-nodes', box), search = $(o.search);
@@ -673,13 +671,11 @@
     try { closed = JSON.parse(savedClosed || '{}') || {}; } catch(e){}
     var needStart = !!o.startClosed && !savedClosed;
     var save = function(){ try { sessionStorage.setItem('onyx-mm-' + o.key, JSON.stringify(closed)); } catch(e){} };
-    var W = function(d){ return MM_W[Math.min(d, MM_W.length - 1)]; };
-    var X = function(d){ var x = 0; for (var i = 0; i < d; i++) x += W(i) + MM_GAP; return x; };
     function apply(){ stage.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')'; }
     function fit(){
       var r = box.getBoundingClientRect(); if (!r.width) return;
-      view.k = Math.max(.25, Math.min(1, (r.width - 60) / (size[0] + 20), (r.height - 60) / (size[1] + 10)));
-      view.x = 30; view.y = Math.max(20, (r.height - size[1] * view.k) / 2); apply();
+      view.k = Math.max(.5, Math.min(1, (r.width - 40) / (size[0] + 10)));
+      view.x = Math.max(20, (r.width - size[0] * view.k) / 2); view.y = 24; apply();
     }
     function zoom(f, cx, cy){
       var r = box.getBoundingClientRect(); if (cx == null){ cx = r.width / 2; cy = r.height / 2; }
@@ -689,23 +685,33 @@
     function render(){
       if (!o.visible()) return;
       if (needStart){ needStart = false; o.collapse(closed); save(); }
-      var tree = o.build(), placed = [], links = [], row = 0;
-      (function lay(n, d){
+      /* dạng dọc: gốc ở trên, nhánh toả xuống */
+      /* dạng dọc: nhánh toả xuống; nhánh nào chỉ còn món cuối thì xếp món thành cột gọn dưới ô cha */
+      var tree = o.build(), placed = [], links = [], col = 0;
+      var isLeaf = function(k){ return !k.kids.length || closed[k.key]; };
+      (function lay(n, y){
         var open = !closed[n.key], kids = open ? n.kids : [];
-        n.x = X(d); n.w = W(d); n.open = open;
-        if (kids.length){
-          kids.forEach(function(k){ lay(k, d + 1); });
-          n.y = (kids[0].y + kids[kids.length - 1].y) / 2;
+        n.y = y; n.w = MM_NW; n.h = MM_H; n.open = open;
+        if (kids.length && n.type !== 'root' && kids.every(isLeaf)){
+          n.x = col * (MM_NW + MM_HG); col++;
+          kids.forEach(function(k, i){
+            k.x = n.x + MM_IN; k.w = MM_NW - MM_IN; k.h = MM_LH; k.lf = 1; k.open = !closed[k.key];
+            k.y = n.y + MM_H + 14 + i * (MM_LH + MM_LG);
+            placed.push(k); links.push([n, k, 1]);
+          });
+        } else if (kids.length){
+          kids.forEach(function(k){ lay(k, y + MM_H + MM_VG); });
+          n.x = (kids[0].x + kids[kids.length - 1].x) / 2;
           kids.forEach(function(k){ links.push([n, k]); });
-        } else { n.y = row * MM_ROW; row++; }
+        } else { n.x = col * (MM_NW + MM_HG); col++; }
         placed.push(n);
       })(tree, 0);
       var q = fold(search.value.trim()), mx = 0, my = 0;
       box.classList.toggle('searching', !!q);
       nodes.innerHTML = placed.map(function(n){
-        mx = Math.max(mx, n.x + n.w); my = Math.max(my, n.y + MM_H);
+        mx = Math.max(mx, n.x + n.w); my = Math.max(my, n.y + n.h);
         var hit = q && fold(n.find || n.title).indexOf(q) > -1;
-        return '<div class="mm-n mm-' + n.type + (n.cls || '') + (hit ? ' hit' : '') + '" data-k="' + esc(n.key) + '" style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + n.w + 'px">'
+        return '<div class="mm-n mm-' + n.type + (n.cls || '') + (n.lf ? ' lf' : '') + (hit ? ' hit' : '') + '" data-k="' + esc(n.key) + '" style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + n.w + 'px;height:' + n.h + 'px">'
           + '<div class="t"><b>' + esc(n.title) + '</b>' + (n.sub ? '<small>' + esc(n.sub) + '</small>' : '') + '</div>'
           + (n.q ? '<span class="q">' + esc(n.q) + '</span>' : '')
           + (n.edit ? '<button type="button" class="add" data-a="edit" title="Đổi tên / xoá">✎</button>' : '')
@@ -715,8 +721,10 @@
       }).join('');
       svg.setAttribute('width', mx + 40); svg.setAttribute('height', my + 40);
       svg.innerHTML = links.map(function(l){
-        var a = l[0], b = l[1], x1 = a.x + a.w + (a.kids.length && a.type !== 'root' ? 12 : 0), y1 = a.y + MM_H / 2, x2 = b.x, y2 = b.y + MM_H / 2, m = (x1 + x2) / 2;
-        return '<path' + (a.type === 'root' ? ' class="hot"' : '') + ' d="M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ',' + m + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
+        var a = l[0], b = l[1], cls = a.type === 'root' ? ' class="hot"' : '';
+        if (l[2]){ var rx = a.x + MM_IN / 2, cy = b.y + b.h / 2; return '<path' + cls + ' d="M' + rx + ' ' + (a.y + a.h) + ' V' + cy + ' H' + b.x + '"/>'; }
+        var x1 = a.x + a.w / 2, y1 = a.y + a.h + (a.type !== 'root' ? 11 : 0), x2 = b.x + b.w / 2, y2 = b.y, m = y1 + Math.max(10, (y2 - y1) / 2);
+        return '<path' + cls + ' d="M' + x1 + ' ' + y1 + ' V' + m + ' H' + x2 + ' V' + y2 + '"/>';
       }).join('');
       map = {}; placed.forEach(function(n){ map[n.key] = n; }); size = [mx, my];
       if (!fitted){ fitted = true; fit(); } else apply();
@@ -729,7 +737,14 @@
       else if (a === 'open'){ closed = {}; save(); render(); fit(); }
       else if (a === 'close'){ closed = {}; o.collapse(closed); save(); render(); fit(); }
     });
-    box.addEventListener('wheel', function(e){ e.preventDefault(); var r = box.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    /* cuộn = kéo sơ đồ; giữ Ctrl (hoặc Cmd) + cuộn = phóng to / thu nhỏ */
+    box.addEventListener('wheel', function(e){
+      e.preventDefault(); var r = box.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) return zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+      view.x -= e.shiftKey ? e.deltaY : e.deltaX; view.y -= e.shiftKey ? 0 : e.deltaY;
+      view.y = Math.min(40, Math.max(view.y, r.height - 60 - size[1] * view.k));
+      apply();
+    }, { passive: false });
     var drag = null;
     box.addEventListener('pointerdown', function(e){
       if (e.target.closest('.mm-n')) return;
@@ -764,9 +779,9 @@
     });
   }
   var craftMap = MindMap({
-    box: '#mm', bar: '#mmBar', search: '#mmSearch', key: 'craft',
+    box: '#mm', bar: '#mmBar', search: '#mmSearch', key: 'craft3', startClosed: true,
     visible: function(){ return DB.crafting && !$('#viewMap').hidden && !$('#tab-craft').hidden; },
-    collapse: function(c){ benches().forEach(function(b){ c['b:' + b.id] = 1; }); },
+    collapse: function(c){ cats().forEach(function(x){ c['c:' + x.id] = 1; }); srcs().forEach(function(x){ c['s:' + x.id] = 1; }); mats().forEach(function(m){ c['j:' + m.cat + ':' + (m.job || 'Chưa ghi nghề')] = 1; }); },
     build: function(){
       var total = 0;
       var catN = cats().map(function(c){
@@ -785,7 +800,10 @@
         if (!bn.length) bn = [{ key: 'c:' + c.id + '>none', type: 'empty', title: 'Chưa có bàn — bấm để thêm', cat: c.id, act: 'addb', kids: [] }];
         return { key: 'c:' + c.id, type: 'cat', id: c.id, title: c.ten, sub: n + ' công thức', add: 'addb', edit: 1, fold: 1, kids: bn, find: c.ten };
       });
-      return { key: 'root', type: 'root', title: 'Chế tạo', sub: total + ' công thức · ' + mats().length + ' nguyên liệu', add: 'addc', kids: catN };
+      return { key: 'root', type: 'root', title: 'Chế tạo', sub: total + ' công thức · ' + mats().length + ' nguyên liệu', kids: [
+        { key: 'g:congthuc', type: 'group', title: 'Công thức', sub: cats().length + ' nhóm · ' + total + ' công thức', add: 'addc', fold: 1, kids: catN, find: 'cong thuc' },
+        srcBranch()
+      ] };
     },
     click: function(n, a){
       if (a === 'addc') return $('#addBench').click();
@@ -808,34 +826,29 @@
         curBench = n.bench; var bb = findBench(n.bench), it = bb && bb.items.filter(function(x){ return x.id === n.id; })[0];
         if (it){ renderBenches(); openRecipe(it); } return;
       }
+      if (n.matId){ var mm = mats().filter(function(x){ return x.id === n.matId; })[0]; if (mm) return openMat(mm); }
       if (n.type === 'ing'){ var m = matByCode(n.code); if (m) return openMat(m); var sub = recipeOf(n.code); if (sub){ curBench = sub.bench.id; renderBenches(); return openRecipe(sub.item); } return openMat(null, n.code); }
       if (n.type === 'bench'){ curBench = n.id; renderBenches(); return showView('rc'); }
     }
   });
   function renderMap(){ craftMap.render(); }
 
-  /* ---------- sơ đồ nguồn nguyên liệu: Nghề sạch / bẩn → nghề → món ---------- */
-  var srcMap = MindMap({
-    box: '#mmS', bar: '#mmBarS', search: '#mmSearchS', key: 'src', startClosed: true,
-    visible: function(){ return DB.crafting && !$('#viewSrc').hidden && !$('#tab-craft').hidden; },
-    collapse: function(c){ srcs().forEach(function(x){ mats().forEach(function(m){ if (m.cat === x.id) c['j:' + x.id + ':' + (m.job || '')] = 1; }); }); },
-    build: function(){
-      var list = mats();
-      return { key: 'root', type: 'root', title: 'Nguồn', sub: list.length + ' nguyên liệu', kids: srcs().map(function(x){
-        var mine = list.filter(function(m){ return m.cat === x.id; }), jobs = [];
-        mine.forEach(function(m){ var j = m.job || 'Chưa ghi nghề'; if (jobs.indexOf(j) < 0) jobs.push(j); });
-        return { key: 's:' + x.id, type: 'cat', title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1,
-          kids: jobs.length ? jobs.map(function(j){
-            var ms = mine.filter(function(m){ return (m.job || 'Chưa ghi nghề') === j; });
-            return { key: 'j:' + x.id + ':' + j, type: 'bench', title: j, sub: ms.length + ' món', fold: 1, kids: ms.map(function(m){
-              var tmp = /Mã tạm/.test(m.note || '');
-              return { key: 'm:' + m.id, type: 'ing', id: m.id, cls: tmp ? ' miss' : '', title: m.label, sub: m.src, q: m.code, kids: [], find: m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '') };
-            }) };
-          }) : [{ key: 's:' + x.id + '>none', type: 'empty', title: 'Chưa có nguyên liệu', kids: [] }] };
-      }) };
-    },
-    click: function(n){ if (n.type === 'ing'){ var m = mats().filter(function(x){ return x.id === n.id; })[0]; if (m) openMat(m); } }
-  });
+  /* ---------- nhánh Nguồn nguyên liệu: Nghề sạch / bẩn → nghề → món ---------- */
+  function srcBranch(){
+    var list = mats();
+    return { key: 'g:nguon', type: 'group', title: 'Nguồn nguyên liệu', sub: list.length + ' món', fold: 1, find: 'nguon nguyen lieu', kids: srcs().map(function(x){
+      var mine = list.filter(function(m){ return m.cat === x.id; }), jobs = [];
+      mine.forEach(function(m){ var j = m.job || 'Chưa ghi nghề'; if (jobs.indexOf(j) < 0) jobs.push(j); });
+      return { key: 's:' + x.id, type: 'cat', title: x.ten, sub: jobs.length + ' nghề · ' + mine.length + ' món', fold: 1, find: x.ten,
+        kids: jobs.length ? jobs.map(function(j){
+          var ms = mine.filter(function(m){ return (m.job || 'Chưa ghi nghề') === j; });
+          return { key: 'j:' + x.id + ':' + j, type: 'bench', title: j, sub: ms.length + ' món', fold: 1, find: j, kids: ms.map(function(m){
+            var tmp = /Mã tạm/.test(m.note || '');
+            return { key: 'm:' + m.id, type: 'ing', matId: m.id, code: m.code, cls: tmp ? ' miss' : '', title: m.label, sub: m.src, kids: [], find: m.label + ' ' + m.code + ' ' + m.src + ' ' + (m.note || '') };
+          }) };
+        }) : [{ key: 's:' + x.id + '>none', type: 'empty', title: 'Chưa có nguyên liệu', kids: [] }] };
+    }) };
+  }
 
   /* ================= NHIỆM VỤ ================= */
   var LAP = ['Một lần', 'Hằng ngày', 'Hằng tuần', 'Không giới hạn'];
@@ -986,7 +999,7 @@
 
   /* ================= VẼ LẠI ================= */
   function renderAll(){
-    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); srcMap.render(); missionMap.render(); renderTeam(); renderLog();
+    renderNotes(); renderTasks(); renderBenches(); renderMats(); renderMap(); missionMap.render(); renderTeam(); renderLog();
     $('#stMission').textContent = ms().items.length;
     $('#stDoing').textContent = DB.tasks.filter(function(t){ return t.s === 'doing'; }).length;
     $('#stTodo').textContent = DB.tasks.filter(function(t){ return t.s === 'todo'; }).length;

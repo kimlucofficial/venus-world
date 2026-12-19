@@ -161,9 +161,10 @@ body.staff{background:var(--bg);min-height:100vh}
 .mm.drag{cursor:grabbing}
 .mm-stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .mm-links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.mm-links path{fill:none;stroke:#3d3132;stroke-width:1.5}
+.mm-links path{fill:none;stroke:#3a2f30;stroke-width:1}
+.mm-links path.hot{stroke:rgba(227,18,27,.7)}
 .mm-links path.hot{stroke:var(--red)}
-.mm-n{position:absolute;height:50px;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:border-color .15s,opacity .15s,box-shadow .15s;user-select:none}
+.mm-n{position:absolute;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:border-color .15s,opacity .15s,box-shadow .15s;user-select:none}
 .mm-n:hover{border-color:#6b5859}
 .mm-n .t{flex:1;min-width:0}
 .mm-n b{display:block;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -171,12 +172,14 @@ body.staff{background:var(--bg);min-height:100vh}
 .mm-n .q{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft);flex:0 0 auto}
 .mm-n .add,.mm-n .tg{flex:0 0 auto;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;border:1px solid var(--line);border-radius:50%;color:var(--soft);background:var(--bg2)}
 .mm-n .add:hover{border-color:var(--red);color:#fff;background:var(--red)}
-.mm-n .tg{position:absolute;right:-12px;top:50%;margin-top:-11px;font-size:10px;font-weight:700}
+.mm-n .tg{position:absolute;left:50%;bottom:-12px;margin-left:-11px;font-size:10px;font-weight:700;z-index:1}
 .mm-n .tg:hover{border-color:var(--soft);color:var(--ink)}
 .mm-root{background:var(--red);border-color:var(--red);cursor:default}
 .mm-root b{font-family:var(--fh);font-weight:400;font-size:20px;letter-spacing:1px;text-transform:uppercase;color:#fff}
 .mm-root small{color:rgba(255,255,255,.75)}
 .mm-cat{border-left:3px solid var(--red)}
+.mm-group{border-top:2px solid var(--red);background:var(--bg3)}
+.mm-group b{font-family:var(--fh);font-weight:400;font-size:18px;letter-spacing:.5px;text-transform:uppercase}
 .mm-cat b{font-family:var(--fh);font-weight:400;font-size:17px;letter-spacing:.5px;text-transform:uppercase}
 .mm-bench b{font-size:14px}
 .mm-rc{border-color:#4a3c3d;background:#140f10}
@@ -196,6 +199,11 @@ body.staff{background:var(--bg);min-height:100vh}
 .mm-empty b{font-weight:500;color:var(--mute)}
 .mm.searching .mm-n{opacity:.28}
 .mm.searching .mm-n.hit{opacity:1;border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.mm-n.lf{padding:0 8px 0 10px;background:var(--bg2);border-color:#262021}
+.mm-n.lf:hover{border-color:#5a4a4b;background:var(--bg)}
+.mm-n.lf b{font-size:12.5px;font-weight:600}
+.mm-n.lf small{font-size:10.5px}
+.mm-n.lf .tg{left:auto;right:-11px;bottom:auto;top:50%;margin:-11px 0 0}
 .mm-tip{font-size:12px;color:var(--mute);margin-top:10px}
 
 /* ---- cửa sổ sửa ---- */

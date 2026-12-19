@@ -125,21 +125,8 @@
       <button type="button" data-view="map" aria-selected="true">Sơ đồ</button>
       <button type="button" data-view="rc" aria-selected="false">Công thức <i id="cntRc"></i></button>
       <button type="button" data-view="mat" aria-selected="false">Nguyên liệu <i id="cntMat"></i></button>
-      <button type="button" data-view="src" aria-selected="false">Nguồn</button>
     </div>
 
-    <div id="viewSrc" hidden>
-      <div class="mm-bar" id="mmBarS">
-        <input class="sp-in" id="mmSearchS" placeholder="Tìm nguyên liệu, nghề, nơi lấy…">
-        <button class="sp-btn" type="button" data-mm="open">Mở hết</button>
-        <button class="sp-btn" type="button" data-mm="close">Thu gọn</button>
-        <button class="sp-btn" type="button" data-mm="fit">Vừa màn hình</button>
-        <button class="sp-btn" type="button" data-mm="out" aria-label="Thu nhỏ">−</button>
-        <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
-      </div>
-      <div class="mm" id="mmS"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
-      <p class="mm-tip">Nghề sạch / Nghề bẩn → từng nghề → món nó ra. Ô viền đứt nét là món đang dùng mã tạm. Bấm vào món để sửa.</p>
-    </div>
 
     <div id="viewMap">
       <div class="mm-bar" id="mmBar">
@@ -151,7 +138,7 @@
         <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
       </div>
       <div class="mm" id="mm"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
-      <p class="mm-tip">Kéo để di chuyển, cuộn chuột để phóng to. Bấm vào ô để sửa, bấm + để thêm, bấm vòng tròn để mở / thu gọn nhánh.</p>
+      <p class="mm-tip">Hai nhánh: Công thức (nhóm → bàn → công thức → nguyên liệu) và Nguồn nguyên liệu (Nghề sạch / bẩn → nghề → món). Bấm ô để mở nhánh hoặc sửa, bấm + để thêm. Cuộn chuột để kéo lên xuống, giữ Ctrl + cuộn để phóng to.</p>
     </div>
 
     <div class="sp-craft" id="viewRc" hidden>
@@ -196,7 +183,7 @@
       <button class="sp-btn" type="button" data-mm="in" aria-label="Phóng to">+</button>
     </div>
     <div class="mm" id="mmM"><div class="mm-stage"><svg class="mm-links"></svg><div class="mm-nodes"></div></div></div>
-    <p class="mm-tip">Bấm + ở nhóm để thêm nhiệm vụ, bấm vào nhiệm vụ để sửa. Viền trái: xám = ý tưởng, trắng = đang làm, đỏ = đã có trong game.</p>
+    <p class="mm-tip">Bấm + ở nhóm để thêm nhiệm vụ, bấm vào nhiệm vụ để sửa. Cuộn để kéo, Ctrl + cuộn để phóng to. Viền trái: xám = ý tưởng, trắng = đang làm, đỏ = đã có trong game.</p>
   </section>
 
   <!-- ================= ĐỘI NGŨ ================= -->
