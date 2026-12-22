@@ -396,11 +396,55 @@
     [/^(rương .+) tier c$/i, 'Chế ở Bàn chế gacha (ra tier C)'],
     [/cùng tier/i, 'Mảnh / bộ phận người chơi đang có']
   ];
+  /* nhãn phụ của công thức: đảm bảo, bùa, công thức 2 */
+  function rcTags(it){
+    var t = [];
+    if (+it.pity > 0) t.push('<span class="rc-tag pity">Đảm bảo 0/' + (+it.pity) + '</span>');
+    if (it.luck) t.push('<span class="rc-tag">Dùng bùa +1%</span>');
+    if (it.alt) t.push('<span class="rc-tag">Có công thức 2</span>');
+    return t.length ? '<div class="rc-tags">' + t.join('') + '</div>' : '';
+  }
+  /* liên quan: món này chế ở đâu, dùng ở đâu — bấm để nhảy tới */
+  function firstMaker(code, skipId){
+    var hit = null; benches().forEach(function(b){ b.items.forEach(function(x){ if (!hit && x.name === code && x.id !== skipId) hit = [b, x]; }); }); return hit;
+  }
+  function goBtn(b, x, extra){
+    return '<button type="button" class="rc-go" data-go="' + esc(b.id) + '|' + esc(x.id) + '">' + esc(x.label) + (extra ? ' ' + esc(extra) : '') + '<small>' + esc(b.ten) + '</small></button>';
+  }
+  function relHtml(it){
+    var use = [], need = [], alt = [];
+    benches().forEach(function(b){ b.items.forEach(function(x){
+      if (x.id === it.id) return;
+      var g = x.ingredients.filter(function(y){ return y.name === it.name; })[0];
+      if (g) use.push(goBtn(b, x, '×' + g.qty));
+      if ((x.keep || []).indexOf(it.name) > -1) need.push(goBtn(b, x));
+      if (x.name === it.name) alt.push(goBtn(b, x));
+    }); });
+    var cap = function(a){ return a.length > 10 ? a.slice(0, 10).join('') + '<span class="rc-more">+' + (a.length - 10) + ' chỗ khác</span>' : a.join(''); };
+    var rows = [];
+    if (use.length) rows.push('<div class="rc-rel-r"><span>Dùng làm nguyên liệu cho</span><div>' + cap(use) + '</div></div>');
+    if (need.length) rows.push('<div class="rc-rel-r"><span>Phải có trong túi khi chế</span><div>' + cap(need) + '</div></div>');
+    if (alt.length) rows.push('<div class="rc-rel-r"><span>Cách chế khác</span><div>' + cap(alt) + '</div></div>');
+    if (!rows.length) rows.push('<div class="rc-rel-r"><span>Liên quan</span><div><i class="rc-none">Thành phẩm cuối — chưa công thức nào dùng tới</i></div></div>');
+    return '<div class="rc-rel">' + rows.join('') + '</div>';
+  }
+  function srcLink(code, skipId){
+    var mk = firstMaker(code, skipId);
+    return mk ? ' data-go="' + esc(mk[0].id) + '|' + esc(mk[1].id) + '"' : '';
+  }
+  /* vật phẩm cần có trong túi, chế xong không mất */
+  function keepHtml(it){
+    if (!it.keep || !it.keep.length) return '';
+    return '<ul class="rc-keep"><li class="h">Cần có · không mất</li>' + it.keep.map(function(k){
+      var sr = srcOf(k);
+      return '<li><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(k) + '</code>' : esc(k)) + '<small' + (sr.miss ? ' class="miss"' : '') + srcLink(k, it.id) + '>' + esc(sr.text) + '</small></span><b>giữ lại</b></li>';
+    }).join('') + '</ul>';
+  }
   function srcOf(code){
     for (var gi = 0; gi < GENERIC.length; gi++) if (GENERIC[gi][0].test(String(code || '').trim())) return { label: '', text: GENERIC[gi][1], miss: false };
     code = baseName(code); var m = matByCode(code), pb = producedBy(code);
     if (m){ var c = findSrc(m.cat); return { label: m.label, text: (c ? c.ten + ' · ' : '') + m.src, miss: false }; }
-    if (pb.length) return { label: '', text: 'Chế tạo ở ' + pb.map(function(b){ return b.ten; }).join(', '), miss: false };
+    if (pb.length){ var pl = ''; pb[0].items.forEach(function(it){ if (!pl && it.name === code) pl = it.label.replace(/\s*\(.*?\)\s*$/, ''); }); return { label: pl, text: 'Chế tạo ở ' + pb.map(function(b){ return b.ten; }).join(', '), miss: false }; }
     return { label: '', text: 'chưa ghi nguồn', miss: true };
   }
 
@@ -502,12 +546,15 @@
     box.innerHTML = list.map(function(it){
       return '<div class="sp-rc" data-id="' + esc(it.id) + '"><h4>' + esc(it.label) + '</h4><code>' + esc(it.name) + '</code>'
         + '<div class="meta"><span>Nhận <b>×' + esc(it.count) + '</b></span><span>Thời gian <b>' + esc(it.time) + ' giây</b></span>'
-        + '<span>Tỉ lệ <b>' + (it.rate == null ? 100 : it.rate) + '%</b></span>' + (+it.fee ? '<span>Phí <b>' + (+it.fee).toLocaleString('vi-VN') + '$</b></span>' : '') + '</div>'
+        + '<span>Tỉ lệ <b>' + (it.rate == null ? 100 : it.rate) + '%</b></span>' + (+it.fee ? '<span>Phí <b>' + (+it.fee).toLocaleString('vi-VN') + '$</b>' + (it.feeKind === 'ban' ? ' <i class="k-ban">tiền bẩn</i>' : '') + '</span>' : '') + '</div>'
+        + rcTags(it)
         + (it.ingredients.length ? '<ul>' + it.ingredients.map(function(g){
           var sr = srcOf(g.name);
           return '<li><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(g.name) + '</code>' : esc(g.name))
-            + '<small' + (sr.miss ? ' class="miss"' : '') + '>' + esc(sr.text) + '</small></span><b>×' + esc(g.qty) + '</b></li>';
+            + '<small' + (sr.miss ? ' class="miss"' : '') + srcLink(g.name, it.id) + '>' + esc(sr.text) + '</small></span><b>×' + esc(g.qty) + '</b></li>';
         }).join('') + '</ul>' : '<p class="sp-empty">Không cần nguyên liệu</p>')
+        + keepHtml(it)
+        + relHtml(it)
         + (it.note ? '<p class="note">' + esc(it.note) + '</p>' : '')
         + (it.by ? '<div class="by">' + esc(it.by) + ' sửa lần cuối · ' + fmtDate(it.at) + '</div>' : '')
         + '<div class="acts"><button class="sp-ic" data-act="dup" title="Nhân bản" aria-label="Nhân bản">⧉</button>'
@@ -541,6 +588,8 @@
     rcForm.label.value = it ? it.label : ''; rcForm.item.value = it ? it.name : '';
     rcForm.count.value = it ? it.count : 1; rcForm.time.value = it ? it.time : 5; rcForm.note.value = it ? (it.note || '') : '';
     rcForm.rate.value = it && it.rate != null ? it.rate : 100; rcForm.fee.value = it && +it.fee ? it.fee : '';
+    rcForm.feeKind.value = it && it.feeKind === 'ban' ? 'ban' : 'sach'; rcForm.keep.value = it && it.keep ? it.keep.join(', ') : '';
+    rcForm.pity.value = it && +it.pity ? it.pity : ''; rcForm.luck.checked = !!(it && it.luck); rcForm.alt.checked = !!(it && it.alt);
     ingBox.innerHTML = '';
     (it && it.ingredients.length ? it.ingredients : [{ name: '', qty: 1 }]).forEach(function(g){ ingRow(g.name, g.qty); });
     rcHintUpd(); openModal(rcModal);
@@ -560,7 +609,9 @@
     if (bad){ say('Số lượng của "' + bad.name + '" phải lớn hơn 0'); return; }
     var data = { label: rcForm.label.value.trim(), name: rcForm.item.value.trim() || rcForm.label.value.trim(), count: Math.max(1, Math.round(+rcForm.count.value || 1)),
       time: Math.max(0, +rcForm.time.value || 0), rate: Math.max(0, Math.min(100, rcForm.rate.value === '' ? 100 : +rcForm.rate.value)), fee: Math.max(0, +rcForm.fee.value || 0),
-      note: rcForm.note.value.trim(), ingredients: ings, by: ME, at: Date.now() };
+      note: rcForm.note.value.trim(), ingredients: ings, by: ME, at: Date.now(),
+      feeKind: rcForm.feeKind.value === 'ban' ? 'ban' : 'sach', keep: rcForm.keep.value.split(',').map(function(x){ return x.trim(); }).filter(Boolean),
+      pity: Math.max(0, Math.round(+rcForm.pity.value || 0)), luck: rcForm.luck.checked, alt: rcForm.alt.checked };
     var bid = curBench, id = editId, bn = findBench(bid);
     mutate('crafting', function(c){
       c.benches.forEach(function(b){
@@ -572,7 +623,17 @@
     closeModal(rcModal);
     say(id ? 'Đã lưu công thức' : 'Đã thêm công thức');
   });
+  function goRecipe(bid, id){
+    if (!findBench(bid)) return;
+    curBench = bid; rcSearch.value = ''; renderBenches();
+    var el = $('#recipes .sp-rc[data-id="' + id + '"]'); if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    var nav = $('.sp-bench[data-id="' + bid + '"]'); if (nav && nav.scrollIntoView) nav.scrollIntoView({ block: 'nearest' });
+  }
   $('#recipes').addEventListener('click', function(e){
+    var go = e.target.closest('[data-go]');
+    if (go){ var gp = go.getAttribute('data-go').split('|'); return goRecipe(gp[0], gp[1]); }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var id = b.closest('.sp-rc').getAttribute('data-id'), bench = findBench(curBench), act = b.getAttribute('data-act');
     var it = bench.items.filter(function(x){ return x.id === id; })[0]; if (!it) return;
@@ -1768,6 +1829,7 @@
         P('#### ' + b.ten + ' (' + b.items.length + ' công thức)', '');
         b.items.forEach(function(it){
           P('- **' + md(it.label) + '** → `' + it.name + '` ×' + (it.count || 1) + ' · tỉ lệ ' + (it.rate == null ? 100 : it.rate) + '% · phí ' + money(+it.fee || 0) + ' · ' + (+it.time || 0) + 's');
+          if (it.feeKind === 'ban' || (it.keep || []).length || +it.pity) P('  - ' + [it.feeKind === 'ban' ? 'phí trả bằng tiền bẩn' : '', (it.keep || []).length ? 'cần có (không mất): ' + it.keep.map(nm).join(', ') : '', +it.pity ? 'đảm bảo ' + it.pity : ''].filter(Boolean).join(' · '));
           P('  - Nguyên liệu: ' + (it.ingredients.length ? it.ingredients.map(function(g){ return g.qty + '× ' + nm(g.name); }).join(', ') : '—'));
           if (it.note) P('  - Ghi chú: ' + md(it.note));
         });
@@ -1850,7 +1912,7 @@
   }
   /* ---------- nạp dữ liệu có sẵn (data-staff-seed.js) đúng 1 lần cho cả team, chỉ gộp thêm ---------- */
   function applySeed(){
-    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5, window.ONYX_SEED6, window.ONYX_SEED7].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
+    var list = [window.ONYX_SEED, window.ONYX_SEED2, window.ONYX_SEED3, window.ONYX_SEED4, window.ONYX_SEED5, window.ONYX_SEED6, window.ONYX_SEED7, window.ONYX_SEED8].filter(function(S){ return S && S.version && (DB.meta.seeds || []).indexOf(S.version) < 0; });
     if (!list.length) return Promise.resolve();
     busy = true;
     var chain = Promise.resolve();
@@ -1868,6 +1930,11 @@
       var stamp = function(x){ x = clone(x); x.by = ME; x.at = now; return x; };
       return save('crafting', function(c){
         mats(); cats();
+        if (S.wipe){
+          /* xoá toàn bộ công thức cũ, giữ 1 bản sao lưu cuối cùng trong crafting.archive */
+          c.archive = { at: now, by: ME, cats: c.cats, benches: c.benches };
+          c.cats = clone(S.cats || []); c.benches = [];
+        }
         (S.cats || []).forEach(function(x){ if (!c.cats.some(function(y){ return y.id === x.id; })) c.cats.push(clone(x)); });
         (S.srcs || []).forEach(function(x){ srcs(); if (!c.srcs.some(function(y){ return y.id === x.id; })) c.srcs.push(clone(x)); });
         var have = {}; c.mats.forEach(function(m){ have[m.code] = 1; });
@@ -1934,7 +2001,7 @@
           if ((S.recipes || []).length) parts.push(S.recipes.length + ' công thức'); if (S.benchRebuild) parts.push(S.benchRebuild.recipes.length + ' công thức mới');
           if ((S.trade || []).length) parts.push(S.trade.length + ' nguồn tiền'); if (S.tradeSet) parts.push('cân bằng ' + Object.keys(S.tradeSet).length + ' nguồn tiền, ' + (S.sinkSet || []).length + ' khoản thu hồi, cân nặng + cốp xe, ' + Object.keys(S.recipeSet || {}).length + ' công thức dùng nguyên liệu thô'); if ((S.gachas || []).length) parts.push(S.gachas.length + ' lootbox');
           if ((S.tasks || []).length) parts.push(S.tasks.length + ' việc'); if ((S.acts || []).length) parts.push(S.acts.length + ' sự kiện'); if ((S.packs || []).length) parts.push(S.packs.length + ' gói donate');
-          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('pvp-mua') > -1 ? 'thưởng PVP / chiếm đóng, sự kiện mùa, gacha skin, đồ trang trí, bảng giá donate' : S.version.indexOf('logic') > -1 ? 'sửa công thức cho có lý (sơ chế rồi mới ghép)' : S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
+          return save('log', function(a){ a.unshift({ who: ME, text: 'nạp dữ liệu ' + (S.version.indexOf('byou') > -1 ? 'XOÁ toàn bộ công thức cũ, thay bằng công thức khung Byou (đá quý Onyx)' : S.version.indexOf('pvp-mua') > -1 ? 'thưởng PVP / chiếm đóng, sự kiện mùa, gacha skin, đồ trang trí, bảng giá donate' : S.version.indexOf('logic') > -1 ? 'sửa công thức cho có lý (sơ chế rồi mới ghép)' : S.version.indexOf('balo') > -1 ? 'chế balo + rương gacha' : S.version.indexOf('bophan') > -1 ? 'vũ khí ghép từ bộ phận + đá theo tier' : S.version.indexOf('canbang') > -1 ? 'cân bằng thương mại' : S.version.indexOf('vukhi') > -1 ? 'chế tạo vũ khí + vật phẩm bẩn' : '5 nghề sạch + nghề bẩn') + ' (' + parts.join(', ') + ')', at: now }); a.length = Math.min(a.length, LOG_MAX); });
         })
         .then(function(){ say('Đã nạp dữ liệu mới lên dashboard'); });
     });
