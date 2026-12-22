@@ -404,12 +404,25 @@
     if (it.alt) t.push('<span class="rc-tag">Có công thức 2</span>');
     return t.length ? '<div class="rc-tags">' + t.join('') + '</div>' : '';
   }
+  /* vai trò của 1 mã: thô (từ nghề), bán thành phẩm (chế ra rồi dùng tiếp), thành phẩm cuối (chế ra, không dùng tiếp) */
+  var ROLE_TXT = { raw: 'Nguyên liệu thô', mid: 'Bán thành phẩm', final: 'Thành phẩm cuối' };
+  function roleMap(){
+    var made = {}, used = {};
+    benches().forEach(function(b){ b.items.forEach(function(x){
+      made[x.name] = 1;
+      x.ingredients.forEach(function(g){ if (g.name !== x.name) used[g.name] = 1; });
+      /* vũ khí chỉ cần có trong túi (không bị tiêu hao) vẫn tính là thành phẩm cuối; bản thiết kế, thẻ… là bán thành phẩm */
+      (x.keep || []).forEach(function(k){ if (!/^WEAPON_/i.test(k)) used[k] = 1; });
+    }); });
+    return function(code){ return made[code] ? (used[code] ? 'mid' : 'final') : 'raw'; };
+  }
+  var roleOf = function(){ return 'raw'; };
   /* liên quan: món này chế ở đâu, dùng ở đâu — bấm để nhảy tới */
   function firstMaker(code, skipId){
     var hit = null; benches().forEach(function(b){ b.items.forEach(function(x){ if (!hit && x.name === code && x.id !== skipId) hit = [b, x]; }); }); return hit;
   }
   function goBtn(b, x, extra){
-    return '<button type="button" class="rc-go" data-go="' + esc(b.id) + '|' + esc(x.id) + '">' + esc(x.label) + (extra ? ' ' + esc(extra) : '') + '<small>' + esc(b.ten) + '</small></button>';
+    return '<button type="button" class="rc-go r-' + roleOf(x.name) + '" data-go="' + esc(b.id) + '|' + esc(x.id) + '">' + esc(x.label) + (extra ? ' ' + esc(extra) : '') + '<small>' + esc(b.ten) + '</small></button>';
   }
   function relHtml(it){
     var use = [], need = [], alt = [];
@@ -437,7 +450,7 @@
     if (!it.keep || !it.keep.length) return '';
     return '<ul class="rc-keep"><li class="h">Cần có · không mất</li>' + it.keep.map(function(k){
       var sr = srcOf(k);
-      return '<li><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(k) + '</code>' : esc(k)) + '<small' + (sr.miss ? ' class="miss"' : '') + srcLink(k, it.id) + '>' + esc(sr.text) + '</small></span><b>giữ lại</b></li>';
+      return '<li class="r-' + roleOf(k) + '" data-tip="' + esc(k) + '"><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(k) + '</code>' : esc(k)) + '<small' + (sr.miss ? ' class="miss"' : '') + srcLink(k, it.id) + '>' + esc(sr.text) + '</small></span><b>giữ lại</b></li>';
     }).join('') + '</ul>';
   }
   function srcOf(code){
@@ -526,8 +539,48 @@
     mutate('crafting', function(d){ cats(); d.cats.push({ id: id, ten: n.trim() }); d.benches.push({ id: uid(), ten: 'Bàn chế ' + n.trim().toLowerCase(), cat: id, items: [] }); }, 'thêm nhóm chế tạo "' + n.trim() + '"');
   });
 
-  var rcSearch = $('#rcSearch');
+  var rcSearch = $('#rcSearch'), rcRole = 'all';
   rcSearch.addEventListener('input', renderRecipes);
+  $('#rcRoles').addEventListener('click', function(e){
+    var b = e.target.closest('[data-role]'); if (!b) return; rcRole = b.getAttribute('data-role'); renderRecipes();
+  });
+  /* rê chuột vào nguyên liệu / món liên quan: hiện nhanh công thức của món đó */
+  var tip = doc.createElement('div'); tip.className = 'rc-tip'; tip.hidden = true; doc.body.appendChild(tip);
+  function tipFor(el){
+    var go = el.getAttribute('data-go'), code = el.getAttribute('data-tip'), b = null, x = null;
+    if (go){ var gp = go.split('|'); b = findBench(gp[0]); x = b && b.items.filter(function(y){ return y.id === gp[1]; })[0]; }
+    else if (code){ var host = el.closest('.sp-rc'), mk = firstMaker(code, host && host.getAttribute('data-id')); if (mk){ b = mk[0]; x = mk[1]; } }
+    if (!x){
+      var m = code && matByCode(code); if (!m) return '';
+      return '<div class="t-h"><span class="rc-role raw">Nguyên liệu thô</span><b>' + esc(m.label) + '</b></div>'
+        + '<div class="t-m">' + esc((findSrc(m.cat) || { ten: 'Nguyên liệu' }).ten) + (m.job ? ' · ' + esc(m.job) : '') + '</div>'
+        + (m.src ? '<div class="t-s">Lấy từ: ' + esc(m.src) + '</div>' : '') + (m.note ? '<div class="t-n">' + esc(m.note) + '</div>' : '');
+    }
+    var rl = roleOf(x.name), more = 0;
+    var ing = x.ingredients.map(function(g){ var sr = srcOf(g.name); return '<li class="r-' + roleOf(g.name) + '"><span>' + esc(sr.label || g.name) + '</span><b>×' + esc(g.qty) + '</b></li>'; });
+    if (ing.length > 12){ more = ing.length - 12; ing = ing.slice(0, 12); }
+    return '<div class="t-h"><span class="rc-role ' + rl + '">' + ROLE_TXT[rl] + '</span><b>' + esc(x.label) + '</b></div>'
+      + '<div class="t-m">' + esc(b.ten) + ' · Tỉ lệ ' + (x.rate == null ? 100 : x.rate) + '% · ' + esc(x.time) + 's' + (+x.fee ? ' · Phí ' + (+x.fee).toLocaleString('vi-VN') + '$' + (x.feeKind === 'ban' ? ' bẩn' : '') : '') + (+x.pity ? ' · Đảm bảo ' + x.pity : '') + '</div>'
+      + '<ul>' + ing.join('') + (more ? '<li class="more">+' + more + ' nguyên liệu nữa</li>' : '') + '</ul>'
+      + ((x.keep || []).length ? '<div class="t-k">Cần có: ' + x.keep.map(function(k){ var sr = srcOf(k); return esc(sr.label || k); }).join(', ') + '</div>' : '')
+      + '<div class="t-f">Bấm để mở công thức</div>';
+  }
+  function placeTip(e){
+    var w = tip.offsetWidth, h = tip.offsetHeight, x = e.clientX + 16, y = e.clientY + 16;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 16;
+    if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  var tipEl = null;
+  $('#recipes').addEventListener('mouseover', function(e){
+    var el = e.target.closest('[data-go],[data-tip]');
+    if (el === tipEl) return; tipEl = el;
+    if (!el){ tip.hidden = true; return; }
+    var h = tipFor(el); if (!h){ tip.hidden = true; return; }
+    tip.innerHTML = h; tip.hidden = false; placeTip(e);
+  });
+  $('#recipes').addEventListener('mousemove', function(e){ if (!tip.hidden) placeTip(e); });
+  $('#recipes').addEventListener('mouseleave', function(){ tip.hidden = true; tipEl = null; });
   var fold = function(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); };
 
   function renderRecipes(){
@@ -538,19 +591,23 @@
     var bc = findCat(bench.cat);
     $('#benchSub').textContent = (bc ? bc.ten + ' · ' : '') + bench.items.length + ' công thức';
     var q = fold(rcSearch.value.trim());
+    roleOf = roleMap();
+    $$('#rcRoles button').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-role') === rcRole ? 'true' : 'false'); });
     var list = bench.items.filter(function(it){
+      if (rcRole !== 'all' && roleOf(it.name) !== rcRole) return false;
       if (!q) return true;
       return fold(it.label + ' ' + it.name + ' ' + it.ingredients.map(function(g){ var m = matByCode(g.name); return g.name + ' ' + (m ? m.label + ' ' + m.src : ''); }).join(' ')).indexOf(q) > -1;
     });
-    if (!list.length){ box.innerHTML = '<p class="sp-empty">' + (q ? 'Không tìm thấy công thức' : 'Bàn này chưa có công thức') + '</p>'; return; }
+    if (!list.length){ box.innerHTML = '<p class="sp-empty">' + (q || rcRole !== 'all' ? 'Không có công thức khớp bộ lọc' : 'Bàn này chưa có công thức') + '</p>'; return; }
     box.innerHTML = list.map(function(it){
-      return '<div class="sp-rc" data-id="' + esc(it.id) + '"><h4>' + esc(it.label) + '</h4><code>' + esc(it.name) + '</code>'
+      var rl = roleOf(it.name);
+      return '<div class="sp-rc role-' + rl + '" data-id="' + esc(it.id) + '"><span class="rc-role ' + rl + '">' + ROLE_TXT[rl] + '</span><h4>' + esc(it.label) + '</h4><code>' + esc(it.name) + '</code>'
         + '<div class="meta"><span>Nhận <b>×' + esc(it.count) + '</b></span><span>Thời gian <b>' + esc(it.time) + ' giây</b></span>'
         + '<span>Tỉ lệ <b>' + (it.rate == null ? 100 : it.rate) + '%</b></span>' + (+it.fee ? '<span>Phí <b>' + (+it.fee).toLocaleString('vi-VN') + '$</b>' + (it.feeKind === 'ban' ? ' <i class="k-ban">tiền bẩn</i>' : '') + '</span>' : '') + '</div>'
         + rcTags(it)
         + (it.ingredients.length ? '<ul>' + it.ingredients.map(function(g){
           var sr = srcOf(g.name);
-          return '<li><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(g.name) + '</code>' : esc(g.name))
+          return '<li class="r-' + roleOf(g.name) + '" data-tip="' + esc(g.name) + '"><span>' + (sr.label ? esc(sr.label) + '<code>' + esc(g.name) + '</code>' : esc(g.name))
             + '<small' + (sr.miss ? ' class="miss"' : '') + srcLink(g.name, it.id) + '>' + esc(sr.text) + '</small></span><b>×' + esc(g.qty) + '</b></li>';
         }).join('') + '</ul>' : '<p class="sp-empty">Không cần nguyên liệu</p>')
         + keepHtml(it)
@@ -633,7 +690,9 @@
   }
   $('#recipes').addEventListener('click', function(e){
     var go = e.target.closest('[data-go]');
-    if (go){ var gp = go.getAttribute('data-go').split('|'); return goRecipe(gp[0], gp[1]); }
+    if (go){ tip.hidden = true; tipEl = null; var gp = go.getAttribute('data-go').split('|'); return goRecipe(gp[0], gp[1]); }
+    var tl = e.target.closest('[data-tip]');
+    if (tl){ var host = tl.closest('.sp-rc'), mk = firstMaker(tl.getAttribute('data-tip'), host && host.getAttribute('data-id')); if (mk){ tip.hidden = true; tipEl = null; return goRecipe(mk[0].id, mk[1].id); } }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var id = b.closest('.sp-rc').getAttribute('data-id'), bench = findBench(curBench), act = b.getAttribute('data-act');
     var it = bench.items.filter(function(x){ return x.id === id; })[0]; if (!it) return;
