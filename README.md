@@ -117,6 +117,7 @@ Mỗi trang nằm trong một thư mục riêng, nên link không cần đuôi `
 | `/luat-family/` | `luat-family/index.html` |
 | `/luat-cay-xang/` | `luat-cay-xang/index.html` |
 | `/luat-airdrop/` | `luat-airdrop/index.html` |
+| `/police/` | `police/index.html` |
 
 - Gõ thiếu dấu `/` cuối (vd `/luat`) hosting tự thêm vào.
 - `index.html` ở thư mục gốc chỉ chuyển sang `/trangchu/` (vẫn giữ thẻ og: để dán link vào Discord hiện khung có ảnh).
@@ -166,3 +167,10 @@ alter publication supabase_realtime add table onyx_staff;
 4. Góc trên dashboard hiện "Dữ liệu: trực tiếp cả team" là xong — ai lưu gì, màn hình người khác đổi theo ngay. (Nếu hiện "dùng chung cả team" thì vẫn dùng chung, chỉ chậm hơn ~20 giây.)
 
 > Lưu ý bảo mật: web tĩnh nên mật khẩu chỉ là lớp che, không phải khoá thật — ai biết đường dẫn `/staff/` và đọc code vẫn mở được trang, và anon key nằm công khai trong `config.js`. Không để thông tin nhạy cảm (mật khẩu, key server, IP admin, dữ liệu cá nhân) trên dashboard. Muốn khoá thật thì bật Cloudflare Access cho đường dẫn `/staff/` và cho bảng Supabase.
+
+## 10. Web Onyx Police (`/police/`)
+
+Web police gốc nằm nguyên trong thư mục `police/`, mở bằng mục **Onyx Police** trên thanh menu.
+
+- Sửa nhân sự, xếp hạng: `police/data.js` · sửa luật: `police/laws.js`.
+- Thư mục `api/` ở gốc lấy tên, avatar và danh sách sĩ quan từ Discord, chỉ chạy trên Vercel. Vào Vercel → project của web chính → Settings → Environment Variables, thêm lại `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` (và các biến `DISCORD_...` khác nếu project police cũ có dùng), rồi Redeploy.

@@ -98,6 +98,9 @@ mark{background:rgba(227,18,27,.35);color:#fff;padding:0 2px}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center;padding-top:30px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
 .foot img{height:46px;width:auto}
 
+@media (max-width:1240px){
+  .top .nav{flex-wrap:nowrap;gap:clamp(12px,1.7vw,22px);font-size:clamp(11.5px,1.2vw,14px);letter-spacing:.5px;white-space:nowrap}
+}
 @media (max-width:860px){
   :root{--pad:22px}
   .top .nav,.top .btn{display:none}
